@@ -40,14 +40,17 @@ void df2_norm_rope(const float* in, int in_stride, const float* gamma, const int
 void df2_copy_rows(const float* in, float* out, const int32_t* pos, int slot_mod, int rows, int cols, void* stream);
 
 /// Eight block rows attend over a head-major KV ring [kv_heads][ring_slots][128] and the block's own
-/// keys and values [8][kv_heads][128]. Row i sees context j when anchor + i - j < window, and every block key.
-/// Four contiguous query heads share each tile. Partials are [kDf2MaxChunks][q_heads / 4][32][130].
-/// q and the planar-quantized output both have row width q_heads * 128.
+/// keys and values [8][kv_heads][128]. Four contiguous query heads share each tile.
 void df2_attention(const float* q, const float* kring, const float* vring, const float* kblk, const float* vblk, const int32_t* anchor_pos,
                    int ring_slots, int window, int q_heads, int kv_heads, float* part, void* xq, float* xd, void* stream, const int64_t* tag = nullptr, const int32_t* epoch = nullptr);
 /// Flash-Next geometry (also used by the SYCL backend).
 void df2_attention(const float* q, const float* kring, const float* vring, const float* kblk, const float* vblk, const int32_t* anchor_pos,
                    int ring_slots, int window, float* part, void* xq, float* xd, void* stream, const int64_t* tag = nullptr, const int32_t* epoch = nullptr);
+
+/// CUDA/HIP attention with an optional causal mask over the block's own keys.
+void df2_attention_mode(const float* q, const float* kring, const float* vring, const float* kblk, const float* vblk, const int32_t* anchor_pos,
+                        int ring_slots, int window, int q_heads, int kv_heads, float* part, void* xq, float* xd, void* stream,
+                        const int64_t* tag, const int32_t* epoch, bool causal);
 
 /// The Q8 GEMM the drafter's matrices run on.  A weight matrix is TILED (see the layout note in dflash2.cu; df2_q8_tile makes it from GGUF Q8_0 blocks):
 /// the int8 plane at `w` (n_out * n_in bytes) then the fp16 scale plane.  Activations are planar (df2_quant_rows and the fused quantizers below):
