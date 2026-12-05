@@ -836,7 +836,7 @@ __global__ void attn_merge_kernel(const float* __restrict__ part, int8_t* __rest
 // 16 Q8 blocks) the group stores the 8 rows' 512 int8 one after the other (4 KB), so a warp that works on a group reads 4 KB contiguous per step
 // (lane = block * 2 + half: one 16-byte load per row).  The fp16 block scales follow all the int8 of the matrix, in the same tile order (8 rows x 16
 // blocks = 256 bytes a step).  Activations: x_q (int8 [col][n_in]) and x_d (float [col][n_in / 32]); a column's 512 bytes of a step are contiguous.
-struct Df2Seg { const int8_t* q; const __half* d; float* y; int n_out; int row0; };
+struct Df2Seg { const int8_t* q; const __half* d; float* y; int n_out; int row0; const float* nv_g = nullptr; };
 struct Df2Segs { Df2Seg s[3]; int n; };
 
 // The matrix a warp's rows belong to.  Constant indices only: a loop over segs.s[si] makes the by-value parameter struct live in local memory (STACK 104 in the spill guard).
@@ -1047,6 +1047,145 @@ __global__ void __launch_bounds__(WARPS * 32) gemm4_rows_kernel(Df2Segs segs, co
                 isum = STRATA_DP4A(w[r].z, x.z, isum);
                 isum = STRATA_DP4A(w[r].w, x.w, isum);
                 acc[r][c] = fmaf(dw[r] * xs[c], (float) (isum - 8 * xsum), acc[r][c]);
+            }
+        }
+    }
+    df2_reduce_store_cols<R>(acc, lane, ncols, sg, row0 + sub * R);
+}
+
+// ---- Native weight-only NVFP4 GEMM. Activations stay planar int8; weights decode exactly to 2*E2M1 int8.
+// The tiled nibble layout is Q4_0-compatible, but each 16-value lane has its own E4M3 scale and a per-tensor f32 multiplier.
+// The decode helpers are the same immediate+PRMT arithmetic as nvfp4_decode_sm120.cu; no LUT loads or xsum correction.
+constexpr uint32_t kDf2Fp4W0 = 0x03020100u;
+constexpr uint32_t kDf2Fp4W1 = 0x0C080604u;
+constexpr uint32_t kDf2Fp4W2 = 0xFDFEFF00u;
+constexpr uint32_t kDf2Fp4NegHi = 0xF4F8FAFCu;
+
+__device__ __forceinline__ uint32_t df2_fp4_nib4_to_s8x4(uint32_t nib4) {
+#if defined(__HIPCC__)
+    uint32_t out = 0;
+    for (int i = 0; i < 4; ++i) {
+        const uint32_t q = (nib4 >> (i * 8)) & 15u;
+        const uint32_t m = q & 7u;
+        const uint32_t mag = m < 2 ? m : m < 4 ? m : (4u + (m & 1u) * 2u) << ((m >> 1) - 2u);
+        const uint32_t v = (q & 8u) ? (uint32_t) (int32_t) -(int32_t) mag : mag;
+        out |= (v & 0xffu) << (i * 8);
+    }
+    return out;
+#else
+    const uint32_t sel = 0x32103210u | ((nib4 & 0x88888888u) >> 1);
+    const uint32_t lo0 = __byte_perm(kDf2Fp4W0, kDf2Fp4W1, nib4);
+    const uint32_t hi0 = __byte_perm(kDf2Fp4W2, kDf2Fp4NegHi, nib4);
+    const uint32_t t0 = __byte_perm(lo0, hi0, sel);
+    const uint32_t lo1 = __byte_perm(kDf2Fp4W0, kDf2Fp4W1, nib4 >> 16);
+    const uint32_t hi1 = __byte_perm(kDf2Fp4W2, kDf2Fp4NegHi, nib4 >> 16);
+    const uint32_t t1 = __byte_perm(lo1, hi1, sel >> 16);
+    return __byte_perm(t0, t1, 0x6420);
+#endif
+}
+
+__device__ __forceinline__ float df2_ue4m3_half_to_f32(uint8_t v) {
+    if (v == 0u || v == 0x7Fu || v == 0xFFu) return 0.0f;
+    const uint32_t exp = (uint32_t) (v >> 3) & 0x0Fu;
+    const uint32_t man = (uint32_t) v & 0x07u;
+    if (exp == 0u) return (float) man * 0.0009765625f;   // 0.5 * E4M3 subnormal = man * 2^-10
+    return __uint_as_float(((exp + 119u) << 23) | (man << 20));   // 0.5 * normal E4M3, exact power-of-two scaling
+}
+
+template <int WARPS, int UNR = 2>
+__global__ void __launch_bounds__(WARPS * 32) gemm4nv_kernel(Df2Segs segs, const int8_t* __restrict__ xq, const float* __restrict__ xd, int n_in, int ncols) {
+    constexpr int R = 8;
+    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+    const int row_g = (blockIdx.x * WARPS + warp) * R;
+    const Df2Seg sg = df2_pick(segs, row_g);
+    const int row0 = row_g - sg.row0;
+    const int nb = n_in / 32, steps = nb / 16;
+    const uint2* wq = reinterpret_cast<const uint2*>(sg.q + (size_t) row0 * (n_in / 2)) + lane;
+    const uint8_t* wd = reinterpret_cast<const uint8_t*>(sg.d) + (size_t) row0 * (n_in / 16) + lane;
+    const int4* xv = reinterpret_cast<const int4*>(xq) + lane;
+    const float gmul = sg.nv_g != nullptr ? *sg.nv_g : 1.0f;
+    float acc[R][8];
+#pragma unroll
+    for (int r = 0; r < R; ++r)
+#pragma unroll
+        for (int c = 0; c < 8; ++c) acc[r][c] = 0.0f;
+#pragma unroll UNR
+    for (int st = 0; st < steps; ++st) {
+        int4 w[R];
+        float dw[R];
+#pragma unroll
+        for (int r = 0; r < R; ++r) {
+            const uint2 raw = wq[(size_t) st * 256 + r * 32];
+            w[r] = make_int4((int) df2_fp4_nib4_to_s8x4(raw.x & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4((raw.x >> 4) & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4(raw.y & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4((raw.y >> 4) & 0x0F0F0F0Fu));
+            dw[r] = df2_ue4m3_half_to_f32(wd[(size_t) st * 256 + r * 32]) * gmul;
+        }
+        float xs[8];
+#pragma unroll
+        for (int c = 0; c < 8; ++c) xs[c] = xd[(size_t) c * nb + st * 16 + (lane >> 1)];
+#pragma unroll
+        for (int c = 0; c < 8; ++c) {
+            const int4 x = xv[(size_t) c * (n_in / 16) + st * 32];
+#pragma unroll
+            for (int r = 0; r < R; ++r) {
+                int isum = STRATA_DP4A(w[r].x, x.x, 0);
+                isum = STRATA_DP4A(w[r].y, x.y, isum);
+                isum = STRATA_DP4A(w[r].z, x.z, isum);
+                isum = STRATA_DP4A(w[r].w, x.w, isum);
+                acc[r][c] = fmaf(dw[r] * xs[c], (float) isum, acc[r][c]);
+            }
+        }
+    }
+    df2_reduce_store_cols<R>(acc, lane, ncols, sg, row0);
+}
+
+// Rows-a-warp NVFP4 variants, with the same arithmetic and reduction order as gemm4nv_kernel.
+template <int WARPS, int R, int UNR>
+__global__ void __launch_bounds__(WARPS * 32) gemm4nv_rows_kernel(Df2Segs segs, const int8_t* __restrict__ xq, const float* __restrict__ xd, int n_in, int ncols) {
+    constexpr int SUBS = 8 / R;
+    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
+    const int wi = blockIdx.x * WARPS + warp;
+    const int row_g = (wi / SUBS) * 8, sub = wi % SUBS;
+    const Df2Seg sg = df2_pick(segs, row_g);
+    const int row0 = row_g - sg.row0;
+    const int nb = n_in / 32, steps = nb / 16;
+    const uint2* wq = reinterpret_cast<const uint2*>(sg.q + (size_t) row0 * (n_in / 2)) + lane + sub * R * 32;
+    const uint8_t* wd = reinterpret_cast<const uint8_t*>(sg.d) + (size_t) row0 * (n_in / 16) + lane + sub * R * 32;
+    const int4* xv = reinterpret_cast<const int4*>(xq) + lane;
+    const float gmul = sg.nv_g != nullptr ? *sg.nv_g : 1.0f;
+    float acc[R][8];
+#pragma unroll
+    for (int r = 0; r < R; ++r)
+#pragma unroll
+        for (int c = 0; c < 8; ++c) acc[r][c] = 0.0f;
+#pragma unroll UNR
+    for (int st = 0; st < steps; ++st) {
+        int4 w[R];
+        float dw[R];
+#pragma unroll
+        for (int r = 0; r < R; ++r) {
+            const uint2 raw = wq[(size_t) st * 256 + r * 32];
+            w[r] = make_int4((int) df2_fp4_nib4_to_s8x4(raw.x & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4((raw.x >> 4) & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4(raw.y & 0x0F0F0F0Fu),
+                             (int) df2_fp4_nib4_to_s8x4((raw.y >> 4) & 0x0F0F0F0Fu));
+            dw[r] = df2_ue4m3_half_to_f32(wd[(size_t) st * 256 + r * 32]) * gmul;
+        }
+        float xs[8];
+#pragma unroll
+        for (int c = 0; c < 8; ++c) xs[c] = xd[(size_t) c * nb + st * 16 + (lane >> 1)];
+#pragma unroll
+        for (int c = 0; c < 8; ++c) {
+            const int4 x = xv[(size_t) c * (n_in / 16) + st * 32];
+#pragma unroll
+            for (int r = 0; r < R; ++r) {
+                int isum = STRATA_DP4A(w[r].x, x.x, 0);
+                isum = STRATA_DP4A(w[r].y, x.y, isum);
+                isum = STRATA_DP4A(w[r].z, x.z, isum);
+                isum = STRATA_DP4A(w[r].w, x.w, isum);
+                acc[r][c] = fmaf(dw[r] * xs[c], (float) isum, acc[r][c]);
             }
         }
     }
@@ -1510,6 +1649,35 @@ __global__ void q4_tile_kernel(const uint8_t* __restrict__ blocks, uint8_t* __re
     }
 }
 
+// Native NVFP4 source: codes [row][n_in/2] (low nibble = even value), then scales [row][n_in/16].
+// Destination nibbles use the Q4_0-compatible tile, while scales use one byte per 16-value lane.
+__global__ void nvfp4_tile_kernel(const uint8_t* __restrict__ blocks, uint8_t* __restrict__ qs, uint8_t* __restrict__ dpl, int n_in, int64_t count) {
+    const int64_t b = (int64_t) blockIdx.x * blockDim.x + threadIdx.x;
+    if (b >= count) return;
+    const int nb = n_in / 32;
+    const int64_t row = b / nb;
+    const int blk = (int) (b % nb);
+    const int64_t g = row / 8;
+    const int r = (int) (row % 8), st = blk / 16, bi = blk % 16;
+    const uint8_t* src = blocks + b * 16;
+    const uint8_t* scales = blocks + count * 16 + b * 2;
+    for (int half = 0; half < 2; ++half) {
+        const uint8_t* hsrc = src + half * 8;
+        uint32_t wd[2] = {0, 0};
+        for (int w = 0; w < 2; ++w) {
+            for (int p = 0; p < 4; ++p) {
+                const int i = w * 8 + p, j = w * 8 + 4 + p;
+                const uint32_t q_lo = (hsrc[i / 2] >> ((i & 1) * 4)) & 15u;
+                const uint32_t q_hi = (hsrc[j / 2] >> ((j & 1) * 4)) & 15u;
+                wd[w] |= (q_lo | (q_hi << 4)) << (p * 8);
+            }
+        }
+        uint8_t* o = qs + g * 8 * (n_in / 2) + (int64_t) st * 2048 + r * 256 + (bi * 2 + half) * 8;
+        *reinterpret_cast<uint2*>(o) = make_uint2(wd[0], wd[1]);
+        dpl[g * 8 * (n_in / 16) + (int64_t) st * 256 + r * 32 + bi * 2 + half] = scales[half];
+    }
+}
+
 // ---- top-16
 constexpr int TK_CHUNK_MAX = 4096;
 __device__ __forceinline__ bool better(float va, int ia, float vb, int ib) { return va > vb || (va == vb && ia < ib); }
@@ -1814,9 +1982,12 @@ void df2_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd, int n_
     int rows = 0;
     for (int i = 0; i < n; ++i) {
         if (mats[i].n_out % 16 != 0) throw std::invalid_argument("df2_gemm: n_out must be a multiple of 16");
-        if (mats[i].q4 != mats[0].q4) throw std::invalid_argument("df2_gemm: one launch, one weight format");
+        if (mats[i].q4 != mats[0].q4 || mats[i].nvfp4 != mats[0].nvfp4 || (mats[i].q4 && mats[i].nvfp4))
+            throw std::invalid_argument("df2_gemm: one launch, one weight format");
         const int8_t* q = static_cast<const int8_t*>(mats[i].w);
-        segs.s[i] = Df2Seg{q, reinterpret_cast<const __half*>(q + (size_t) mats[i].n_out * n_in / (mats[i].q4 ? 2 : 1)), mats[i].y, mats[i].n_out, rows};
+        const size_t qbytes = (size_t) mats[i].n_out * n_in / ((mats[i].q4 || mats[i].nvfp4) ? 2 : 1);
+        const float* nv_g = mats[i].nvfp4 ? reinterpret_cast<const float*>(q + qbytes + (size_t) mats[i].n_out * n_in / 16) : nullptr;
+        segs.s[i] = Df2Seg{q, reinterpret_cast<const __half*>(q + qbytes), mats[i].y, mats[i].n_out, rows, nv_g};
         rows += mats[i].n_out;
     }
     segs.n = n;
@@ -1833,7 +2004,7 @@ void df2_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd, int n_
             }
             return major >= 8;
         }();
-        if (batch_tc_ok && (rows & 15) == 0) {
+        if (!mats[0].nvfp4 && batch_tc_ok && (rows & 15) == 0) {
             const dim3 grid((unsigned) (rows / 16), (unsigned) ((ncols + 63) / 64));
             if (mats[0].q4) {
                 gemm_batch_tc_kernel<true><<<grid, 128, 0, st>>>(segs, xqp, xd, n_in, ncols);
@@ -1869,7 +2040,7 @@ void df2_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd, int n_
         }
         return major >= 8;
     }();
-    if (tc_gemm_ok && g_gemm_variant == 0 && ncols >= 2 && rows >= 1024 && (rows & 15) == 0) {
+    if (!mats[0].nvfp4 && tc_gemm_ok && g_gemm_variant == 0 && ncols >= 2 && rows >= 1024 && (rows & 15) == 0) {
         if (mats[0].q4) {
             gemm_tc_kernel<true><<<rows / 16, 128, 0, st>>>(segs, xqp, xd, n_in, ncols);
             check("gemm4_tc");
@@ -1880,6 +2051,61 @@ void df2_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd, int n_
         return;
     }
 #endif
+    if (mats[0].nvfp4) {
+        static const int tunenv = [] { const char* e = std::getenv("STRATA_DF2_GEMMNV"); return e ? std::atoi(e) : 0; }();
+        int automatic;
+        if (rows <= 1024) automatic = n > 1 ? 35 : 20;       // K+V pair: 35; one small projection: 20
+        else if (n == 3 && rows <= 4096) automatic = 24;      // QKV launch
+        else if (n_in >= 8192) automatic = 11;                // wide tap projection (fc)
+        else if (n_in >= 4096) automatic = 17;                // MLP down / other long reductions
+        else automatic = 43;                                  // gate+up and attention output
+        const int vnv = g_gemm_variant != 0 ? g_gemm_variant : tunenv >= 1 ? tunenv : automatic;
+#define DF2_ROWSNV_CASE(V, W, R, U) case V: gemm4nv_rows_kernel<W, R, U><<<(rows / 8) * (8 / R) / W, W * 32, 0, st>>>(segs, xqp, xd, n_in, ncols); break;
+        switch (vnv) {
+            DF2_ROWSNV_CASE(10, 4, 4, 2)
+            DF2_ROWSNV_CASE(11, 4, 2, 2)
+            DF2_ROWSNV_CASE(12, 4, 1, 2)
+            DF2_ROWSNV_CASE(13, 8, 2, 2)
+            DF2_ROWSNV_CASE(14, 8, 1, 2)
+            DF2_ROWSNV_CASE(15, 4, 2, 4)
+            DF2_ROWSNV_CASE(16, 4, 1, 4)
+            DF2_ROWSNV_CASE(17, 2, 2, 2)
+            DF2_ROWSNV_CASE(18, 8, 1, 4)
+            DF2_ROWSNV_CASE(19, 4, 4, 4)
+            DF2_ROWSNV_CASE(20, 4, 1, 8)
+            DF2_ROWSNV_CASE(21, 8, 1, 8)
+            DF2_ROWSNV_CASE(22, 8, 2, 4)
+            DF2_ROWSNV_CASE(23, 2, 1, 4)
+            DF2_ROWSNV_CASE(24, 1, 2, 2)
+            DF2_ROWSNV_CASE(25, 1, 4, 2)
+            DF2_ROWSNV_CASE(26, 2, 2, 1)
+            DF2_ROWSNV_CASE(27, 2, 4, 2)
+            DF2_ROWSNV_CASE(28, 1, 1, 2)
+            DF2_ROWSNV_CASE(29, 1, 2, 4)
+            DF2_ROWSNV_CASE(30, 2, 2, 4)
+            DF2_ROWSNV_CASE(31, 1, 1, 1)
+            DF2_ROWSNV_CASE(32, 1, 1, 4)
+            DF2_ROWSNV_CASE(33, 1, 1, 8)
+            DF2_ROWSNV_CASE(34, 2, 1, 2)
+            DF2_ROWSNV_CASE(35, 4, 1, 2)
+            DF2_ROWSNV_CASE(36, 4, 2, 1)
+            DF2_ROWSNV_CASE(37, 8, 2, 1)
+            DF2_ROWSNV_CASE(38, 2, 1, 1)
+            DF2_ROWSNV_CASE(39, 4, 1, 1)
+            DF2_ROWSNV_CASE(40, 1, 2, 1)
+            DF2_ROWSNV_CASE(41, 1, 4, 1)
+            DF2_ROWSNV_CASE(42, 2, 4, 1)
+            DF2_ROWSNV_CASE(43, 4, 4, 1)
+            DF2_ROWSNV_CASE(44, 8, 1, 1)
+            DF2_ROWSNV_CASE(45, 1, 8, 1)
+            case 2: gemm4nv_kernel<2><<<rows / 16, 64, 0, st>>>(segs, xqp, xd, n_in, ncols); break;
+            default: if (rows % 32 == 0) gemm4nv_kernel<4><<<rows / 32, 128, 0, st>>>(segs, xqp, xd, n_in, ncols);
+                     else gemm4nv_kernel<2><<<rows / 16, 64, 0, st>>>(segs, xqp, xd, n_in, ncols);
+                     break;
+        }
+        check("gemm4nv");
+        return;
+    }
     if (mats[0].q4) {   // the Q4_0 pack: 4 warps a block when the rows allow, else 2; the rows-a-warp variants (bitwise the same results) by matrix size
         static const int tune4 = [] { const char* e = std::getenv("STRATA_DF2_GEMM4"); return e ? std::atoi(e) : 0; }();   // 0: the table; 1: 8 rows a warp as before; 10 and up: that variant for every matrix (bench / A/B)
         int v4 = g_gemm_variant != 0 ? g_gemm_variant : tune4 >= 10 ? tune4 : tune4 != 0 ? 1 : DF2_Q4_AUTO(rows);
@@ -1969,6 +2195,12 @@ void df2_q4_tile(const void* blocks, void* qs, void* dpl, int n_in, int64_t coun
     q4_tile_kernel<<<(unsigned) ((count + 255) / 256), 256, 0, (cudaStream_t) stream>>>(static_cast<const uint8_t*>(blocks), static_cast<uint8_t*>(qs),
                                                                                          static_cast<__half*>(dpl), n_in, count);
     check("q4_tile");
+}
+
+void df2_nvfp4_tile(const void* blocks, void* qs, void* dpl, int n_in, int64_t count, void* stream) {
+    nvfp4_tile_kernel<<<(unsigned) ((count + 255) / 256), 256, 0, (cudaStream_t) stream>>>(static_cast<const uint8_t*>(blocks), static_cast<uint8_t*>(qs),
+                                                                                            static_cast<uint8_t*>(dpl), n_in, count);
+    check("nvfp4_tile");
 }
 
 void df2_quant_rows(const float* x, int K, int ncols, void* xq, float* xd, void* stream) {

@@ -140,6 +140,10 @@ bool Dflash2Drafter::load(const std::string& path, int device, std::string& err)
         fseeko(f, data_off + (off_t) t.off, SEEK_SET);
 #endif
         if (std::fread(stage.data(), 1, t.bytes, f) != t.bytes) { err = "dflash2: the pack is shorter than its index"; return false; }
+        if (t.dtype == "nvfp4") {
+            err = "dflash2: native NVFP4 DFlash2 is currently implemented for CUDA/HIP only; " + path + " cannot run on this SYCL build";
+            return false;
+        }
         if (t.dtype == "q4_0" && t.name.find("_codebook") != std::string::npos) {
             // The pack with the selector as Q4_0 rows (tools/dflash2_pack.py --q4_0-selector; strata_control/drafting.py CONVERTED_NAME) is for engines that print
             // "selector codebooks: Q4_0 rows" (CUDA, HIP, Metal). This build's select kernel reads bf16 rows only, so it says so instead of reading garbage; the app

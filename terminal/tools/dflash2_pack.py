@@ -2,6 +2,7 @@
 """Pack the incoai DFlash2 drafter for Qwen3.8-Flash-Next (safetensors) into the engine's runtime file.
 
     python tools/dflash2_pack.py model.safetensors config.json out.pack [--q4_0] [--q4_0-selector]
+    python tools/dflash2_pack.py model.safetensors config.json out.pack --nvfp4 nvfp4.safetensors
     python tools/dflash2_pack.py --convert-selector in.pack out.pack      (a finished Q4_0 pack: its bf16 selector codebooks become Q4_0, nothing else changes)
 
 Format (little endian): "DF2P", u32 version (1), u32 index_len, a text index (padded with spaces so the data starts on a 4096 multiple), then
@@ -10,6 +11,8 @@ the tensors, each 256-byte aligned at its offset (from the end of the index).  I
 dtypes: "q8_0" (ggml Q8_0 blocks, 34 bytes per 32 values, rows of the weight matrix [out][in] one after the other: what the engine's
 multi-column MMVQ reads), "f32" (norms, the two conv base kernels), "q4_0" (--q4_0: ggml Q4_0 blocks, 18 bytes per 32 values, the matrices only; the engine tiles them like Q8_0, see gemm4_kernel in
 src/kernels/cuda/dflash2.cu), "bf16" (the selector's two codebooks: only gathered rows are read; with --q4_0-selector they are "q4_0" rows in block order, not tiled).
+With --nvfp4, each quantized linear is "nvfp4": the checkpoint's row-major E2M1 nibble bytes [out][in/2], then its E4M3 scale bytes [out][in/16], then one f32 global multiplier
+(the reciprocal of the checkpoint's global-scale divisor). Q8_0 activations are used at runtime; this is native weight-only FP4, not dequantized Q8_0. Non-quantized matrices stay Q8_0.
 The matrices' quantization matches ggml's quantize_row_q8_0 (d = amax / 127, q = round(x / d), d stored as fp16); the research harness
 (tools/dflash2/q8test.py) measured no acceptance loss from it.
 """
@@ -106,12 +109,39 @@ def quant_q4_0(w):
     return out.tobytes()
 
 
-def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False):
+def nvfp4_blob(source, sidecar, name):
+    """Native weight-only FP4 blob: original codes/scales plus the reciprocal global scale."""
+    source_dtype, shape, _ = source.raw(name)
+    if source_dtype != "BF16" or len(shape) != 2:
+        raise ValueError("%s: expected an original BF16 matrix, got %s %s" % (name, source_dtype, shape))
+    rows, cols = shape
+    qdtype, qshape, qdata = sidecar.raw(name + ".weight_packed")
+    sdtype, sshape, sdata = sidecar.raw(name + ".weight_scale")
+    gdtype, gshape, gdata = sidecar.raw(name + ".weight_global_scale")
+    if qdtype != "U8" or qshape != [rows, cols // 2]:
+        raise ValueError("%s: bad NVFP4 codes %s %s" % (name, qdtype, qshape))
+    if sdtype not in ("F8_E4M3", "U8") or sshape != [rows, cols // 16]:
+        raise ValueError("%s: bad NVFP4 scales %s %s" % (name, sdtype, sshape))
+    if gdtype != "F32" or gshape not in ([], [1]):
+        raise ValueError("%s: bad NVFP4 global scale %s %s" % (name, gdtype, gshape))
+    divisor = float(np.frombuffer(gdata, dtype=np.float32)[0])
+    if not np.isfinite(divisor) or divisor <= 0:
+        raise ValueError("%s: invalid NVFP4 global scale %r" % (name, divisor))
+    return (np.frombuffer(qdata, dtype=np.uint8).tobytes()
+            + np.frombuffer(sdata, dtype=np.uint8).tobytes()
+            + struct.pack("<f", 1.0 / divisor))
+
+
+def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False, nvfp4_path=None):
     """Write the engine's runtime file for the drafter in `st_path` (+ its config.json). Returns the number of bytes written."""
+    if nvfp4_path is not None and (q4 or q4_selector):
+        raise ValueError("--nvfp4 cannot be combined with Q4_0 packing")
     with open(cfg_path, encoding="utf-8") as fh:
         cfg = json.load(fh)
     dc = cfg["dflash_config"]
     f = SafeTensors(st_path)
+    nvfp4 = SafeTensors(nvfp4_path) if nvfp4_path is not None else None
+    nvfp4_used = set()
     tensors = []
     blobs = []
 
@@ -120,6 +150,11 @@ def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False):
         blobs.append(data)
 
     def mat(name, new=None):
+        if nvfp4 is not None and name + ".weight_packed" in nvfp4.header:
+            w = nvfp4_blob(f, nvfp4, name)
+            add(new or name, "nvfp4", f.header[name]["shape"], w)
+            nvfp4_used.add(name)
+            return
         w = load_tensor(f, name)
         assert w.ndim == 2
         if q4:
@@ -153,10 +188,24 @@ def pack(st_path, cfg_path, out_path, say=print, q4=False, q4_selector=False):
         a = raw_bf16(f, "candidate_selector." + n)
         add("candidate_selector." + n, "bf16", a.shape, a.tobytes())
 
+    if nvfp4 is not None:
+        expected = {"fc.weight"}
+        for l in range(L):
+            p = "layers.%d." % l
+            for n in ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj", "mlp.gate_proj", "mlp.up_proj",
+                      "mlp.down_proj", "attention_conv.kernel_projection", "mlp_conv.kernel_projection"):
+                expected.add(p + n + ".weight")
+        sidecar_names = {n[:-len(".weight_packed")] for n in nvfp4.header if n.endswith(".weight_packed")}
+        if nvfp4_used != expected or nvfp4_used != sidecar_names:
+            raise ValueError("NVFP4 inventory mismatch: missing %s, extra %s" % (sorted(expected - nvfp4_used), sorted(sidecar_names - nvfp4_used)))
+        say("native NVFP4: %d quantized linears preserved as FP4 codes/scales" % len(nvfp4_used))
+
     if cfg.get("hidden_size") == 2048 and dc.get("target_layer_ids") == [19, 23, 27, 31, 35]:
         src_label = "RadixArk/Qwen4-35B-A3B-Dflash2"
     else:
         src_label = "incoai/Qwen3.8-Flash-Next-DFlash2 a22a1744"
+    if nvfp4 is not None:
+        src_label += "-NVFP4"
     meta = {
         "hidden": cfg["hidden_size"], "layers": L, "heads": cfg["num_attention_heads"], "kv_heads": cfg["num_key_value_heads"],
         "head_dim": cfg["head_dim"], "inter": cfg["intermediate_size"], "window": cfg["sliding_window"], "rope_theta": cfg["rope_parameters"]["rope_theta"],
@@ -269,11 +318,20 @@ def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--convert-selector":
         convert_selector_q4(sys.argv[2], sys.argv[3])
         return
+    argv = list(sys.argv[1:])
+    nvfp4_path = None
+    if "--nvfp4" in argv:
+        i = argv.index("--nvfp4")
+        if i + 1 >= len(argv):
+            raise SystemExit("--nvfp4 needs nvfp4.safetensors")
+        nvfp4_path = argv[i + 1]
+        del argv[i:i + 2]
     flags = ("--q4_0", "--q4_0-selector")
-    args = [a for a in sys.argv[1:] if a not in flags]
+    args = [a for a in argv if a not in flags]
     if len(args) < 3:
         sys.exit(__doc__)
-    pack(*args[:3], q4="--q4_0" in sys.argv[1:] or "--q4_0-selector" in sys.argv[1:], q4_selector="--q4_0-selector" in sys.argv[1:])
+    pack(*args[:3], q4="--q4_0" in argv or "--q4_0-selector" in argv, q4_selector="--q4_0-selector" in argv,
+         nvfp4_path=nvfp4_path)
 
 
 if __name__ == "__main__":

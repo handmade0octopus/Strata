@@ -69,8 +69,9 @@ void df2_gemm_variant(int v);
 void df2_attention_variant(int v);
 /// Bench only (SYCL): keys per attention work-group, 64 or 128 (0 = the default).
 void df2_attention_chunk(int ck);
-/// q4: the weights are the Q4_0 nibble plane (n_out * n_in / 2 bytes, see gemm4_kernel in dflash2.cu) then the fp16 scale plane (df2_q4_tile); all matrices of a launch share the format.
-struct Df2Mat { const void* w; float* y; int n_out; bool q4 = false; };
+/// q4: Q4_0 nibbles then fp16 scales. nvfp4: E2M1 nibbles then E4M3 scales and one f32 global multiplier.
+/// All matrices of a launch share one format; activations remain planar int8 for every format.
+struct Df2Mat { const void* w; float* y; int n_out; bool q4 = false; bool nvfp4 = false; };
 void df2_gemm(const Df2Mat* mats, int n, const void* xq, const float* xd, int n_in, int ncols, void* stream);
 /// Planar quantization of rows x[ncols][K].
 void df2_quant_rows(const float* x, int K, int ncols, void* xq, float* xd, void* stream);
@@ -84,6 +85,9 @@ void df2_swiglu_quant(const float* gate, const float* up, int rows, int I, void*
 void df2_q8_tile(const void* blocks, void* qs, void* dpl, int n_in, int64_t count, void* stream);
 /// ggml Q4_0 blocks (18 bytes) of a matrix with rows of n_in -> the tiled nibble plane (n_out * n_in / 2 bytes) and the tiled d plane (Df2Mat::q4).
 void df2_q4_tile(const void* blocks, void* qs, void* dpl, int n_in, int64_t count, void* stream);
+/// Row-major NVFP4 codes [rows][n_in/2] followed by E4M3 scales [rows][n_in/16] -> the DFlash2 tiled planes.
+/// count = rows * n_in / 32. The separate trailing f32 global multiplier is copied by the loader unchanged.
+void df2_nvfp4_tile(const void* blocks, void* qs, void* dpl, int n_in, int64_t count, void* stream);
 
 /// h += conv(x) (the finish convolution with the residual), then the RMS norm of the new h (weights gamma) -> xn (optional) and the planar quantization.
 /// rows <= 8, H <= 3072 (H a multiple of 32).

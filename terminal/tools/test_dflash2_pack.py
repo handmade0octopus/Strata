@@ -70,6 +70,19 @@ def write_safetensors(path, arrays):
         fh.write(struct.pack("<Q", len(js)) + js + b"".join(blobs))
 
 
+def write_raw_safetensors(path, entries):
+    """Write explicit dtype/shape/raw-byte tuples for the NVFP4 sidecar tests."""
+    header, blobs, at = {}, [], 0
+    for name, (dtype, shape, data) in entries.items():
+        header[name] = {"dtype": dtype, "shape": list(shape), "data_offsets": [at, at + len(data)]}
+        blobs.append(data)
+        at += len(data)
+    js = json.dumps(header).encode()
+    js += b" " * ((8 - len(js) % 8) % 8)
+    with open(path, "wb") as fh:
+        fh.write(struct.pack("<Q", len(js)) + js + b"".join(blobs))
+
+
 class PackWithoutTorch(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -151,6 +164,25 @@ class PackWithoutTorch(unittest.TestCase):
         deq = (q * d[..., None]).reshape(w.shape)
         step = np.abs(d)[..., None].repeat(32, -1).reshape(w.shape)
         self.assertTrue(np.all(np.abs(deq - w) <= 1.01 * step + 1e-6))
+
+    def test_nvfp4_blob_preserves_codes_scales_and_reciprocal(self):
+        source = new.SafeTensors(str(self.dir / "model.safetensors"))
+        rows, cols = self.arrays["fc.weight"].shape
+        q = np.arange(rows * cols // 2, dtype=np.uint32).astype(np.uint8)
+        scales = (0x20 + np.arange(rows * cols // 16, dtype=np.uint32) % 0x20).astype(np.uint8)
+        entries = {
+            "fc.weight.weight_packed": ("U8", [rows, cols // 2], q.tobytes()),
+            "fc.weight.weight_scale": ("F8_E4M3", [rows, cols // 16], scales.tobytes()),
+            "fc.weight.weight_global_scale": ("F32", [1], struct.pack("<f", 2.0)),
+        }
+        path = self.dir / "nvfp4.safetensors"
+        write_raw_safetensors(path, entries)
+        sidecar = new.SafeTensors(str(path))
+        blob = new.nvfp4_blob(source, sidecar, "fc.weight")
+        self.assertEqual(blob[:q.size], q.tobytes())
+        self.assertEqual(blob[q.size:q.size + scales.size], scales.tobytes())
+        self.assertEqual(struct.unpack("<f", blob[-4:])[0], 0.5)
+        self.assertEqual(len(blob), rows * cols // 2 + rows * cols // 16 + 4)
 
     def test_it_matches_the_torch_version_when_torch_is_here(self):
         try:

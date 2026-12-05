@@ -264,7 +264,7 @@ bool Dflash2Drafter::load(const std::string& path, int device, std::string& err)
     try {
         auto matrix = [&](const std::string& name, int rows, int cols) {
             const Tensor& t = find(name);
-            if ((t.dtype != "q8_0" && t.dtype != "q4_0") || t.rows != rows || t.cols != cols)
+            if ((t.dtype != "q8_0" && t.dtype != "q4_0" && t.dtype != "nvfp4") || t.rows != rows || t.cols != cols)
                 throw std::runtime_error("dflash2: unexpected matrix shape or type for " + name);
         };
         auto vector = [&](const std::string& name, int elements) {
@@ -273,13 +273,23 @@ bool Dflash2Drafter::load(const std::string& path, int device, std::string& err)
                 throw std::runtime_error("dflash2: unexpected float tensor shape or type for " + name);
         };
         for (const Tensor& t : tensors_) {
-            const bool quant = t.dtype == "q4_0" || t.dtype == "q8_0";
+            const bool quant = t.dtype == "q4_0" || t.dtype == "q8_0" || t.dtype == "nvfp4";
             const uint64_t ne = (uint64_t) t.rows * t.cols;
             const bool book = t.name.find("_codebook") != std::string::npos;
+            uint64_t expected = ne * (t.dtype == "bf16" ? 2 : 4);
+            if (t.dtype == "q8_0") expected = ne / 32 * 34;
+            else if (t.dtype == "q4_0") expected = ne / 32 * 18;
+            else if (t.dtype == "nvfp4") expected = ne / 2 + ne / 16 + 4;
             if ((quant && !book && (t.cols % 512 || t.rows % 16)) ||
-                (quant && t.cols % 32) ||
-                t.bytes != (quant ? ne / 32 * (t.dtype == "q4_0" ? 18 : 34) : ne * (t.dtype == "bf16" ? 2 : 4)))
+                (quant && t.cols % 32) || t.bytes != expected)
                 throw std::runtime_error("dflash2: invalid storage size or tile shape for " + t.name);
+        }
+        const std::string body_format = find("fc.weight").dtype;
+        for (const Tensor& t : tensors_) {
+            const bool matrix_dtype = t.dtype == "q8_0" || t.dtype == "q4_0" || t.dtype == "nvfp4";
+            if (matrix_dtype && t.name.find("_codebook") == std::string::npos &&
+                t.name != "candidate_selector.hidden_projection.weight" && t.dtype != body_format)
+                throw std::runtime_error("dflash2: mixed draft-body weight formats in one pack");
         }
         matrix("fc.weight", N_, (int) taps_.size() * N_);
         vector("hidden_norm.weight", N_);
@@ -331,6 +341,14 @@ bool Dflash2Drafter::load(const std::string& path, int device, std::string& err)
             if (cudaMemcpy(tmp, stage.data(), t.bytes, cudaMemcpyHostToDevice) != cudaSuccess) { err = "dflash2: weight upload failed"; return false; }
             kernels::df2_q8_tile(tmp, blob_ + t.off, blob_ + t.off + (uint64_t) t.rows * (uint64_t) t.cols, (int) t.cols, t.rows * t.cols / 32, nullptr);
             if (cudaDeviceSynchronize() != cudaSuccess) { err = "dflash2: weight conversion failed"; return false; }
+        } else if (t.dtype == "nvfp4") {   // row-major E2M1 codes + E4M3 scales -> tiled planes; retain the f32 multiplier
+            const uint64_t ne = (uint64_t) t.rows * (uint64_t) t.cols;
+            const uint64_t qbytes = ne / 2, sbytes = ne / 16;
+            if (cudaMemcpy(tmp, stage.data(), t.bytes, cudaMemcpyHostToDevice) != cudaSuccess) { err = "dflash2: weight upload failed"; return false; }
+            kernels::df2_nvfp4_tile(tmp, blob_ + t.off, blob_ + t.off + qbytes, (int) t.cols, ne / 32, nullptr);
+            if (cudaMemcpy(blob_ + t.off + qbytes + sbytes, stage.data() + qbytes + sbytes, 4, cudaMemcpyHostToDevice) != cudaSuccess ||
+                cudaDeviceSynchronize() != cudaSuccess) { err = "dflash2: NVFP4 weight conversion failed"; return false; }
+            nvfp4_ = true;
         } else if (t.dtype == "q4_0" && t.name.find("_codebook") != std::string::npos) {   // the selector's Q4_0 rows stay in block order (read row by row)
             if (cudaMemcpy(blob_ + t.off, stage.data(), t.bytes, cudaMemcpyHostToDevice) != cudaSuccess) { err = "dflash2: weight upload failed"; return false; }
         } else if (t.dtype == "q4_0") {   // GGML Q4_0 blocks -> the tiled nibble plane at the tensor's offset, then the d plane (same total bytes)
@@ -561,7 +579,7 @@ bool Dflash2Drafter::bind(const WeightTable& wt, const NativeHead* head, const s
     }
     if (!bind_raw(embed, hw, head->type(), head_rows, vocab, err)) return false;
     std::fprintf(stderr, "strata dflash2: %lld-token draft head (%.1f MiB%s), drafter %.0f MiB of VRAM (%s weights)\n", (long long) n_dvocab_,
-                 (double) (n_dvocab_ * row_bytes) / 1048576.0, dhead_shared_ ? ", the MTP drafter's copy, no second one" : "", (double) vram_ / 1048576.0, q4_ ? "Q4_0" : "Q8_0");
+                 (double) (n_dvocab_ * row_bytes) / 1048576.0, dhead_shared_ ? ", the MTP drafter's copy, no second one" : "", (double) vram_ / 1048576.0, nvfp4_ ? "NVFP4" : q4_ ? "Q4_0" : "Q8_0");
     // the pack's selector codebooks as Q4_0 rows (tools/dflash2_pack.py --q4_0-selector; strata_control/drafting.py reads this text from the program to know it can use that pack)
     if (find("candidate_selector.predecessor_codebook").dtype == "q4_0")
         std::fprintf(stderr, "strata dflash2: selector codebooks: Q4_0 rows (about 174 MiB less than bf16)\n");
@@ -575,7 +593,7 @@ void Dflash2Drafter::gemm(std::initializer_list<const char*> names, std::initial
     auto o = outs.begin();
     for (const char* name : names) {
         const Tensor& t = find(name);
-        mats[n] = kernels::Df2Mat{blob_ + t.off, *o++, (int) t.rows, t.dtype == "q4_0"};
+        mats[n] = kernels::Df2Mat{blob_ + t.off, *o++, (int) t.rows, t.dtype == "q4_0", t.dtype == "nvfp4"};
         if (n == 0) n_in = (int) t.cols;
         ++n;
     }
@@ -758,7 +776,7 @@ bool Dflash2Drafter::clone_alloc(const Dflash2Drafter& parent, std::string& err)
     const OnDevice on_device(device_);
     N_ = parent.N_; L_ = parent.L_; NH_ = parent.NH_; NKV_ = parent.NKV_; HD_ = parent.HD_; I_ = parent.I_; window_ = parent.window_;
     group_ = parent.group_; rank_ = parent.rank_; mask_token_ = parent.mask_token_; theta_ = parent.theta_; eps_ = parent.eps_;
-    taps_ = parent.taps_; vocab_ = parent.vocab_; q4_ = parent.q4_; tensors_ = parent.tensors_;
+    taps_ = parent.taps_; vocab_ = parent.vocab_; q4_ = parent.q4_; nvfp4_ = parent.nvfp4_; tensors_ = parent.tensors_;
     blob_ = parent.blob_; blob_shared_ = true;
     return make_streams(err) && alloc(err);
 }
