@@ -2029,7 +2029,7 @@ void moe_down(const x3::MoeArgs& a, const float* h, const float* sh_out, float* 
     check("moe_down");
 }
 
-bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
+bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x, int limit_groups) {
     if (a.T < 1 || a.T > kMaxEnt || !mx_geometry("win_experts", a.k, a.n_embd, a.n_ff) || a.h == nullptr ||
         a.part == nullptr) {
         std::fprintf(stderr, "ds4 gguf win_experts: not covered (T %d)\n", a.T);
@@ -2050,9 +2050,13 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
     m.xd = sc->xd;
     m.hq = sc->hq;
     m.hd = sc->hd;
-    const int groups = a.T * a.k;   // at most (the blocks past the real count return at once)
+    const int groups = limit_groups > 0 ? std::min(a.T * a.k, limit_groups) : a.T * a.k;
     const bool mx = mx_experts(a.lay);
     const bool down_mx = mx_down(a.lay);
+    // A batch of unrelated requests can have a large T but few entries per
+    // expert. Each warp already loops over all of its group's entries.
+    static const int tile = std::getenv("DS4_EXPERT_TILE") ? std::atoi(std::getenv("DS4_EXPERT_TILE")) : 0;
+    const int ne = (tile == 1 || tile == 4 || tile == 8) ? std::min(a.T,tile) : a.T;
     iq::Args ia;
     if (!mx) {   // low-bit experts: ds4_iq's kernels on the same groups and scratch
         if (!iq_args(a.lay, a.n_embd, a.n_ff, a.limit, ia, "win_experts")) return false;
@@ -2074,9 +2078,9 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
         if (!::strata::dsv41::metal_host::mx_gu(a.plan_ptr, a.grp_ptr, a.grp_start, a.grp_ent, a.n_groups,
                                                 a.lay.trellis, a.n_embd, a.n_ff, a.limit, sc->xq, sc->xd, a.h, groups))
 #endif
-            launch_groups<GateUpK>(m, a.n_ff, groups, a.T, s);
+            launch_groups<GateUpK>(m, a.n_ff, groups, ne, s);
     } else {
-        iq::gate_up(ia, groups, a.T, s);
+        iq::gate_up(ia, groups, ne, s);
     }
     // A mixed expert still needs per-32 MXFP4 scales here, even with DS4_IQ_Q8K on for gate/up.
     (down_mx ? q8_quant : iq_act_quant)(a.h, (size_t) a.n_ff, a.T * 8, a.n_ff, sc->hq, sc->hd, s);
@@ -2086,9 +2090,9 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
         if (!::strata::dsv41::metal_host::mx_dn(a.plan_ptr, a.grp_ptr, a.grp_start, a.grp_ent, a.n_groups,
                                                 a.lay.trellis, a.n_embd, a.n_ff, sc->hq, sc->hd, a.part, groups))
 #endif
-            launch_groups<DownK>(m, a.n_embd, groups, a.T, s);
+            launch_groups<DownK>(m, a.n_embd, groups, ne, s);
     } else {
-        iq::down(ia, groups, a.T, s);
+        iq::down(ia, groups, ne, s);
     }
     check("win_experts_compute");
     return true;

@@ -127,7 +127,15 @@ void usage() {
                  "  DS4_DECODE_SPLIT=1  Balance all layers for decode on two GPUs with chunked YOCO prompts.\n"
                  "                      Keeps the prompt skip; long prompts may take longer.\n"
                  "  DS4_SPLIT=20,20     Set trunk layer counts per GPU group manually (example for 40 layers).\n"
-                 "                      Overrides automatic placement, including DS4_DECODE_SPLIT.\n");
+                 "                      Overrides automatic placement, including DS4_DECODE_SPLIT.\n"
+                 "Optional decode tuning (environment):\n"
+                 "  DS4_DRAFT_PAIRS=1   Draft four DSpark writers in pairs if all four blocks do not fit.\n"
+                 "  DS4_OVERLAP_PULL=N  Use up to N CUDA blocks to fetch experts alongside resident work.\n"
+                 "  DS4_EXPERT_TILE=N   Process a group's rows in tiles of 1, 4 or 8 (GGUF windows).\n"
+                 "  DS4_FINE_ROWS=1     Schedule 32 CPU rows per job and start larger groups first.\n"
+                 "  DS4_RANK_CACHE=1    Seed DS4_RECENT slots from pinned RAM; rank replacements by use.\n"
+                 "                      Requires single-part RAM copies and a GGUF stream lane; uses more RAM.\n"
+                 "  DS4_FILL_DEPTH=N    Limit outstanding background fills per GPU group (0: unlimited).\n");
 }
 
 // stdin lines on a thread, so a request can see STOP while it decodes.  read(2), not std::cin - glibc's exit()
@@ -1785,6 +1793,7 @@ int serve(strata::ds4::Model& m, const std::string& eos_list, bool spec, float c
         // one round of the running requests: each writes its next token, the model makes the next ones (a plain step, its rounds with
         // drafts alone, or one multi step for several)
         const auto round_turn = [&]() {
+        static const bool pairs = std::getenv("DS4_DRAFT_PAIRS") && std::atoi(std::getenv("DS4_DRAFT_PAIRS")) == 1;
         // each running request writes its next token; those whose next one the model must make go below
         std::vector<Act*> need;
         const long long n0 = busy_n;
@@ -1991,6 +2000,22 @@ int serve(strata::ds4::Model& m, const std::string& eos_list, bool spec, float c
                 for (int j = 0; j < nd && !failed; ++j) {
                     drafts[(size_t) dix[(size_t) j]] = std::move(dd[(size_t) j]);
                     confs[(size_t) dix[(size_t) j]] = std::move(cc[(size_t) j]);
+                }
+            } else if (pairs && nd == 4 && m.can_draft_multi(dsv.data(), 2) && m.can_draft_multi(dsv.data() + 2, 2)) {
+                // Full blocks of five rows fit in pairs when four would exceed kWin.
+                for (int first : {0, 2}) {
+                    std::vector<std::vector<int>> dd;
+                    std::vector<std::vector<float>> cc;
+                    const int needed = std::max(rooms[dix[first]], rooms[dix[first + 1]]) - 1;
+                    if (!m.draft_multi(dsv.data() + first, dys.data() + first, 2, dd, cc, err, needed)) {
+                        failed = true;
+                        break;
+                    }
+                    for (int j = 0; j < 2; ++j) {
+                        const size_t ix = (size_t) dix[(size_t) (first + j)];
+                        drafts[ix] = std::move(dd[(size_t) j]);
+                        confs[ix] = std::move(cc[(size_t) j]);
+                    }
                 }
             } else
                 for (int j = 0; j < nd && !failed; ++j) {

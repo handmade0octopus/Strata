@@ -402,7 +402,7 @@ void test_cuda_q10() {
 void test_mixed_down(int gate) {
     namespace gg = strata::ds4::gguf;
     namespace iq = strata::ds4::gguf::iq;
-    constexpr int D = 512, F = 256, T = 2, N = 19;
+    constexpr int D = 512, F = 256, T = 16, N = 19;
     const size_t gu = F * iq::row_bytes(gate, D), bytes = 2 * gu + gg::mx_bytes(D, F);
     std::mt19937 rng(1214 + gate);
     uint8_t* blob;
@@ -420,7 +420,7 @@ void test_mixed_down(int gate) {
     CK(cudaMallocManaged(&out, N * D * sizeof(float)));
     CK(cudaMallocManaged(&h16, N * F * sizeof(uint16_t)));
     CK(cudaMallocManaged(&ref16, N * F * sizeof(uint16_t)));
-    CK(cudaMallocManaged(&group, 5 * sizeof(int)));
+    CK(cudaMallocManaged(&group, (3 + T) * sizeof(int)));
     CK(cudaMallocManaged(&idx, N * sizeof(int)));
     for (size_t i = 0; i < bytes; ++i) blob[i] = uint8_t(rng());
     const int block = iq::block_bytes(gate);
@@ -434,7 +434,8 @@ void test_mixed_down(int gate) {
         plan[i] = i % 8 == 0 ? reinterpret_cast<unsigned long long>(blob) : 0;
         w[i] = 1.0f;
     }
-    group[0] = 1; group[1] = 0; group[2] = T; group[3] = 0; group[4] = 8;
+    group[0] = 1; group[1] = 0; group[2] = T;
+    for (int t = 0; t < T; ++t) group[3 + t] = 8 * t;
     gg::x3::ExpertLayout mixed{};
     mixed.fmt = gg::kFmtMXFP4;
     mixed.trellis[1] = gu;
@@ -491,7 +492,7 @@ void test_mixed_down(int gate) {
     std::printf("mixed %s/MXFP4 down max error / peak %.3f ppm\n", iq::name(gate), 1e6 * delta / peak);
     gg::x3::SetArgs sa{};
     sa.wbase = blob; sa.stride = bytes; sa.n_exp = 1; sa.bounds = group + 1; sa.n_embd = D; sa.n_ff = F;
-    for (int rows : {T, N}) {   // light rows, then the tiled prompt path
+    for (int rows : {2, N}) {   // light rows, then the tiled prompt path
         group[2] = sa.max_rows = rows;
         sa.lay = low;
         gg::set_gate_up(sa, x, D, idx, ref16, F, nullptr);
