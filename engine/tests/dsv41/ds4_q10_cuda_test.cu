@@ -397,6 +397,67 @@ void test_cuda_q10() {
 }
 
 #if !defined(STRATA_USE_HIP)
+// Feed the same expert vectors to the final reduction with all 256 CPU masks.
+// Unused parts are poison. A subtotal for picks 0 and 2 would turn 2^24 + 1
+// - 2^24 into 1. Also check the old CPU subtotal and an absent CPU row.
+void test_plan_sum() {
+    namespace gg = strata::ds4::gguf;
+    constexpr int D = 256, T = 16, S = 8;
+    unsigned long long* plan;
+    float *gpu, *cpu, *out, *weights, *shared;
+    int* flags;
+    CK(cudaMallocManaged(&plan, T * S * sizeof(*plan)));
+    CK(cudaMallocManaged(&weights, T * S * sizeof(float)));
+    CK(cudaMallocManaged(&gpu, T * S * D * sizeof(float)));
+    CK(cudaMallocManaged(&cpu, T * S * D * sizeof(float)));
+    CK(cudaMallocManaged(&shared, T * D * sizeof(float)));
+    CK(cudaMallocManaged(&flags, T * sizeof(int)));
+    CK(cudaMallocManaged(&out, T * D * sizeof(float)));
+    gg::x3::WinArgs a{};
+    a.T = T; a.k = S; a.n_embd = D; a.part = gpu; a.cpu_part = cpu;
+    a.cpu_flag = flags; a.plan_ptr = plan; a.plan_w = weights;
+    a.sh_out = shared; a.out = out; a.out_stride = D; a.cpu_stride = D;
+    const float v[S] = {16777216.f, 1.f, -16777216.f, 2.25f, -1.f, 3.f, -.75f, 1.125f};
+    for (int base = 0; base < 256; base += T) {
+        for (int t = 0; t < T; ++t) {
+            const int mask = base + t;
+            flags[t] = mask ? gg::kCpuPlan | mask : 0;
+            for (int i = 0; i < S; ++i) {
+                const int e = t * S + i;
+                const bool on_cpu = mask & (1 << i);
+                plan[e] = on_cpu ? 0 : reinterpret_cast<unsigned long long>(gpu + e * D);
+                weights[e] = i < 3 ? 1.f : (i + t + 1) / 11.f;
+                for (int r = 0; r < D; ++r) {
+                    shared[t * D + r] = r / 1024.f;
+                    gpu[e * D + r] = on_cpu ? NAN : v[i];
+                    cpu[e * D + r] = on_cpu ? v[i] : NAN;
+                }
+            }
+        }
+        gg::win_experts_finish(a, nullptr);
+        CK(cudaDeviceSynchronize());
+        for (int t = 0; t < T; ++t) {
+            float sum = 0;
+            for (int i = 0; i < S; ++i) sum = std::fma(weights[t * S + i], v[i], sum);
+            for (int r = 0; r < D; ++r)
+                CHECK(out[t * D + r] == sum + shared[t * D + r], "plan mask %d row %d", base + t, r);
+        }
+    }
+    for (int t = 0; t < T; ++t) {
+        flags[t] = t % 2;
+        for (int i = 0; i < S; ++i) plan[t * S + i] = 0;
+        for (int r = 0; r < D; ++r) cpu[t * D + r] = t + 1.f;
+    }
+    gg::win_experts_finish(a, nullptr);
+    CK(cudaDeviceSynchronize());
+    for (int t = 0; t < T; ++t)
+        for (int r = 0; r < D; ++r)
+            CHECK(out[t * D + r] == (flags[t] ? t + 1.f : 0.f) + shared[t * D + r], "subtotal row %d", t);
+    CK(cudaFree(plan)); CK(cudaFree(weights)); CK(cudaFree(gpu)); CK(cudaFree(cpu));
+    CK(cudaFree(shared)); CK(cudaFree(flags)); CK(cudaFree(out));
+    std::printf("checked 256 CPU pick masks and legacy subtotals\n");
+}
+
 // Compare mixed dispatch with a low-bit gate/up followed by a standalone MXFP4 down.
 // The down control must still use per-32 scales when DS4_IQ_Q8K=1.
 void test_mixed_down(int gate) {
@@ -470,6 +531,28 @@ void test_mixed_down(int gate) {
     CHECK(gg::win_experts(win, nullptr), "mixed window: %s", iq::name(gate));
     CK(cudaDeviceSynchronize());
     CHECK(!std::memcmp(ref, out, T * D * sizeof(float)), "window vs tokens: %s", iq::name(gate));
+    if (gg::exact_lane_enabled()) {
+        gg::IqCpu fmt;
+        std::string why;
+        if (!gg::iq_cpu_fmt(gate, gg::kTypeMXFP4, D, F, fmt, why)) {
+            CHECK(false, "CPU gate format: %s", why.c_str());
+        } else {
+            // One two-token call and an odd tail, with nonzero starting rows.
+            std::vector<uint8_t> q(3 * fmt.act_bytes);
+            std::vector<float> ff(3 * F);
+            const void* xq[3];
+            float* rows[3];
+            for (int i = 0; i < 3; ++i) {
+                gg::iq_cpu_quant(fmt.gu_act, x + i * D, D, q.data() + i * fmt.act_bytes);
+                xq[i] = q.data() + i * fmt.act_bytes;
+                rows[i] = ff.data() + i * F;
+            }
+            for (int r = 0; r < F; r += 32)
+                gg::iq_cpu_gate_up(fmt, blob, blob + gu, xq, 3, rows, r, r + 32, 0.f);
+            for (int i = 0; i < 3; ++i)
+                CHECK(!std::memcmp(rows[i], h + i * 8 * F, F * sizeof(float)), "CPU/CUDA gate %s row %d", iq::name(gate), i);
+        }
+    }
     // Same hidden activations on both devices; only the order of the float sums can differ.
     std::vector<uint8_t> act(gg::mx_act_bytes(F));
     std::vector<float> cpu(D);
@@ -489,6 +572,7 @@ void test_mixed_down(int gate) {
         }
     }
     CHECK(peak > 0 && delta <= peak * 1e-5, "CPU/CUDA MXFP4 down: %s", iq::name(gate));
+    if (gg::exact_lane_enabled()) CHECK(delta == 0, "ordered CPU/CUDA down: %s", iq::name(gate));
     std::printf("mixed %s/MXFP4 down max error / peak %.3f ppm\n", iq::name(gate), 1e6 * delta / peak);
     gg::x3::SetArgs sa{};
     sa.wbase = blob; sa.stride = bytes; sa.n_exp = 1; sa.bounds = group + 1; sa.n_embd = D; sa.n_ff = F;
@@ -1056,6 +1140,7 @@ int main(int argc, char** argv) {
     test_cuda_q10();
 #if !defined(STRATA_USE_HIP)
     namespace iq = strata::ds4::gguf::iq;
+    test_plan_sum();
     for (int gate : {iq::kIQ2_XS, iq::kIQ2_XXS, iq::kIQ2_S, iq::kIQ3_XXS, iq::kQ3_K}) test_mixed_down(gate);
 #endif
     test_cuda_engram_3formats();
