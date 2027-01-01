@@ -1,0 +1,95 @@
+$ python -IB terminal/tools/quant_quality.py compare mixed.tsv mixed2.tsv all.tsv all2.tsv
+reference: mixed.tsv
+run                                      segment         pos    top1       KL   KL p99     PPL PPL ref
+mixed2.tsv                               all            4995  96.10%  0.01040   0.0972   3.166   3.172
+all.tsv                                  all            4995  95.94%  0.01576   0.1582   3.176   3.172
+all2.tsv                                 all            4995  95.94%  0.01576   0.1582   3.176   3.172
+exit 0
+
+$ python -IB terminal/tools/quant_quality.py compare all.tsv all2.tsv
+reference: all.tsv
+run                                      segment         pos    top1       KL   KL p99     PPL PPL ref
+all2.tsv                                 all            4995 100.00%  0.00000   0.0000   3.176   3.176
+exit 0
+
+$ python -IB terminal/tools/force_check.py check --stock mixed.tsv mixed2.tsv --cand all.tsv --json all.json
+{
+ "requests": 5,
+ "tokens_cand": 4995,
+ "tokens_stock_arms": [
+  4995,
+  4995
+ ],
+ "delta": 16.75,
+ "mismatch_rate_stock_arms_pct": [
+  27.427,
+  27.608
+ ],
+ "mismatch_rate_cand_pct": 27.327,
+ "diff_pts": -0.19,
+ "diff_ci90_pts": [
+  -0.44,
+  0.04
+ ],
+ "rate_rule": "PASS",
+ "events_cand": 0,
+ "events_stock_arms": [
+  0,
+  0
+ ],
+ "events_p": 1.0,
+ "event_rule": "PASS",
+ "verdict": "PASS"
+}
+exit 0
+
+$ python -IB terminal/tools/force_check.py check --stock mixed.tsv mixed2.tsv --cand all2.tsv --json all2.json
+{
+ "requests": 5,
+ "tokens_cand": 4995,
+ "tokens_stock_arms": [
+  4995,
+  4995
+ ],
+ "delta": 16.75,
+ "mismatch_rate_stock_arms_pct": [
+  27.427,
+  27.608
+ ],
+ "mismatch_rate_cand_pct": 27.327,
+ "diff_pts": -0.19,
+ "diff_ci90_pts": [
+  -0.44,
+  0.04
+ ],
+ "rate_rule": "PASS",
+ "events_cand": 0,
+ "events_stock_arms": [
+  0,
+  0
+ ],
+ "events_p": 1.0,
+ "event_rule": "PASS",
+ "verdict": "PASS"
+}
+exit 0
+
+$ python -IB compare_routes.py
+{
+  "routes_per_start": 199800,
+  "sha256": {
+    "mixed": "7c602a79cd7634b3be56cbfed65042f8baabc7c257cd4e4b1ea291424b5972de",
+    "mixed2": "ad86d3bfcf199b2633d3d01dda57d5ce9d25b34b75805a4ff4745c2ed326fd2b",
+    "all": "8367d6d3ae59439f96ed7cd0ffbe4fdb724f1fb0ec01f4c6ac0b4225c8f4adb0",
+    "all2": "8367d6d3ae59439f96ed7cd0ffbe4fdb724f1fb0ec01f4c6ac0b4225c8f4adb0"
+  },
+  "different": {
+    "mixed-mixed2": 121535,
+    "all-all2": 0,
+    "mixed-all": 128937,
+    "mixed-all2": 128937,
+    "mixed2-all": 128929,
+    "mixed2-all2": 128929
+  }
+}
+exit 0

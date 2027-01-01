@@ -1,0 +1,114 @@
+Debian host checks; paths shortened to the repository root.
+Python 3.12.14
+cmake version 3.31.6
+g++ (Debian 14.2.0-19) 14.2.0
+BEGIN stock 0ad1f3d24c201765f14a0946cff9b4547b2c0daf
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 5.99s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END stock
+BEGIN mixed de7874126d45f0c20f2037f82fff18598cc3f337
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 6.62s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END mixed
+BEGIN packed 95218fe3d76d367be0ad5edf538e6947999fc4e3
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 5.49s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END packed
+BEGIN split 88e3e9519272194f9ee7b190fa9b93dc18d089e4
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 5.57s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END split
+BEGIN flow bb91c149f92607d0ad6c8b0ee20827a5551eb16d
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 5.68s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END flow
+BEGIN parity 62241992e00994ad1bd3013e0acb84f7f7aa642f
+check_no_ggml sources: 73 files carry provenance wording, 0 problem(s)
+...............................                                          [100%]
+31 passed in 5.52s
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:57]: RX 6700 XT 12G must default Vision CPU
+FAIL [engine/tests/dsv41/ds4_mv_arch_test.cpp:58]: RX 7900 XT 20G must default Vision CPU
+80% tests passed, 1 tests failed out of 5
+CTest exit 8
+END parity
+
+SM89 stock 0ad1f3d24c201765f14a0946cff9b4547b2c0daf
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 05dc454d576baead389a62c02f2163ef3deebabd0ed144b52a5aaf7a068ef379
+SHA-256 ds4_q10_cuda_test 16dc4edcc868a51fea4b6be6b9b2cb8b8722c775319886536066aee638d5b030
+
+SM89 mixed de7874126d45f0c20f2037f82fff18598cc3f337
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 8f559d5c26fe6cccd78421580bba51b32829cc46310af0063719092e4fbc4105
+SHA-256 ds4_q10_cuda_test dbeee590b4ccf8ce2e5cec7d7f9352a603f7fc23e040d2bf3e051d0141292839
+
+SM89 packed 95218fe3d76d367be0ad5edf538e6947999fc4e3
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 b84beba90a04aaf8c753067a505116e033966a2da282eb32794db2c289133a4f
+SHA-256 ds4_q10_cuda_test ee44b53bc8c46e4f8704d254ebb23f4859751ad47814da89756928628ec87b27
+
+SM89 split 88e3e9519272194f9ee7b190fa9b93dc18d089e4
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 7e763dbd7ded87df787f72b15fed4d23b0708e6cfd747b8f43b7471df15acfa3
+SHA-256 ds4_q10_cuda_test ee44b53bc8c46e4f8704d254ebb23f4859751ad47814da89756928628ec87b27
+
+SM89 flow bb91c149f92607d0ad6c8b0ee20827a5551eb16d
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 e5e44fc14f92ec6f2749aefec55a5d7c39989b9b9689caf7943214acf3dbc869
+SHA-256 ds4_q10_cuda_test 8d73749c1dea17d63a93eac7b516453d8b6eb2291ff1ad19ead4bd0835a2b203
+
+SM89 parity 62241992e00994ad1bd3013e0acb84f7f7aa642f
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 9e5d205890af6bcfdb8c3f6037969448691d745d47617ca1b0b6ffaf4816bbd8
+SHA-256 ds4_q10_cuda_test 9aaa7f958d7cef7e181920a19b9bc3731e90cfdb71bb73fc32b0dae2a7db2dcd
+
+SM89 combined ab344cfd4f7044bf0227582ad049d33e14b6ecf5
+100% tests passed, 0 tests failed out of 1
+strata-dsv41 0.1.100 build 0ad1f3d24
+build/strata-dsv41: bytes CLEAN; nm CLEAN
+build/strata-dsv41: bytes CLEAN; nm CLEAN; cuobjdump (1074 device functions) CLEAN
+SHA-256 strata-dsv41 880f6f9b708fa5126e63cb4735834b26b9e68c916042fb98f3e2a03153bf5c22
+SHA-256 ds4_q10_cuda_test 22b4da032c7031221806d0580fd6beb523941221597e242bb024ddf9baaf55f2

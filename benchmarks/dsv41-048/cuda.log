@@ -1,0 +1,133 @@
+== tile0-mixed.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+mixed IQ2_XS/MXFP4 down max error / peak 0.079 ppm
+mixed IQ2_XXS/MXFP4 down max error / peak 0.068 ppm
+mixed IQ2_S/MXFP4 down max error / peak 0.078 ppm
+mixed IQ3_XXS/MXFP4 down max error / peak 0.087 ppm
+mixed Q3_K/MXFP4 down max error / peak 0.111 ppm
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile1-mixed.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+mixed IQ2_XS/MXFP4 down max error / peak 0.080 ppm
+mixed IQ2_XXS/MXFP4 down max error / peak 0.068 ppm
+mixed IQ2_S/MXFP4 down max error / peak 0.156 ppm
+mixed IQ3_XXS/MXFP4 down max error / peak 0.164 ppm
+mixed Q3_K/MXFP4 down max error / peak 0.069 ppm
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile2-packed.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile3-split.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile4-flow.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile5-parity.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+checked 256 CPU pick masks and legacy subtotals
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile6-parity.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+checked 256 CPU pick masks and legacy subtotals
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile7-combined.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+mixed IQ2_XS/MXFP4 down max error / peak 0.079 ppm
+mixed IQ2_XXS/MXFP4 down max error / peak 0.068 ppm
+mixed IQ2_S/MXFP4 down max error / peak 0.078 ppm
+mixed IQ3_XXS/MXFP4 down max error / peak 0.087 ppm
+mixed Q3_K/MXFP4 down max error / peak 0.111 ppm
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+checked 256 CPU pick masks and legacy subtotals
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile8-combined.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+mixed IQ2_XS/MXFP4 down max error / peak 0.000 ppm
+mixed IQ2_XXS/MXFP4 down max error / peak 0.000 ppm
+mixed IQ2_S/MXFP4 down max error / peak 0.000 ppm
+mixed IQ3_XXS/MXFP4 down max error / peak 0.000 ppm
+mixed Q3_K/MXFP4 down max error / peak 0.000 ppm
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+checked 256 CPU pick masks and legacy subtotals
+ALL ds4_q10_cuda_test CHECKS PASSED!
+
+== tile0-stock.log ==
+Running strata-dsv41 GPU Q1_0 + Q5_K + WMMA + 3-format Engram tests...
+  [GPU Q1_0] deq=0.0e+00 f16=0.0e+00 mv=4.998e-07 gate_up=2.048e-06 down=1.678e-06 PASS
+  [GPU Q1_0 set_gate_up+set_down (32 rows, hipk_delta=0)] h_err=1.318e-02 y_err=1.753e-02 PASS
+  [CUDA Engram fmt=4 BF16] max_err=0.0e+00 PASS
+  [CUDA Engram fmt=5 Q8_0] max_err=0.000e+00 PASS
+  [CUDA Engram fmt=2 IQ4_NL] max_err=0.000e+00 PASS
+  [CUDA Q5_K + WMMA] dq=0.00e+00 mv6=1.144e-04 bit_diffs=0 wmma=3.866e-06 PASS
+  [PASS] sparse_attn partial-tile finiteness & accuracy (#11671)
+ALL ds4_q10_cuda_test CHECKS PASSED!

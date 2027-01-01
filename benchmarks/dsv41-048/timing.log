@@ -1,0 +1,365 @@
+maya-ds4: layers.0.ffn.experts.: gate / up / down of types IQ2_XS / IQ2_XS / MXFP4 (gate and up must match; MXFP4 does not mix with the others)
+2027-01-01T12:07:21Z DELIVERY cuda-test tile0-stock exit 0
+2027-01-01T12:07:22Z DELIVERY stock layer 0 rejected 1
+2027-01-01T12:07:22Z BEGIN_ARM normal
+2027-01-01T12:08:32Z READY normal 70.3 free 1386 1378
+2027-01-01T12:08:32Z DELIVERY normal split 11 29
+2027-01-01T12:08:34Z DELIVERY normal prime ttft 1.089 pp 58.7 dec 30.27 out 24 kept/offered 17 21 recall -
+2027-01-01T12:08:40Z DELIVERY normal read ttft 4.928 pp 831.2 dec 31.59 out 32 kept/offered 22 29 recall True
+2027-01-01T12:08:46Z DELIVERY normal solo ttft 1.032 pp 71.7 dec 40.56 out 192 kept/offered 131 176 recall -
+2027-01-01T12:08:58Z DELIVERY normal four ttft 3.895 pp 42.6 dec 47.74 out 384 kept/offered 221 296 recall -
+2027-01-01T12:09:01Z DELIVERY normal plain ttft 0.925 pp 80.1 dec 31.47 out 48 kept/offered 0 0 recall -
+2027-01-01T12:09:02Z DELIVERY normal spec ttft 0.781 pp 94.8 dec 46.64 out 48 kept/offered 31 45 recall -
+2027-01-01T12:09:05Z DELIVERY normal again ttft 0.805 pp 91.9 dec 32.26 out 48 kept/offered 0 0 recall -
+2027-01-01T12:09:09Z DELIVERY normal repeat ttft 0.731 pp 101.2 dec 48.73 out 192 kept/offered 131 176 recall -
+2027-01-01T12:09:20Z DELIVERY normal repeat4 ttft 3.317 pp 49.7 dec 55.56 out 384 kept/offered 221 296 recall -
+2027-01-01T12:09:27Z DELIVERY normal read12 ttft 6.352 pp 1934.8 dec 37.39 out 32 kept/offered 23 30 recall True
+2027-01-01T12:09:52Z DELIVERY normal slots 2357 1839
+2027-01-01T12:09:52Z DELIVERY normal bitwise 184320 of 184320
+2027-01-01T12:09:53Z END_ARM normal
+ds4: PCIe lane: the copied experts pinned (171.1 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: CUDA0 layers [0, 42]: weights 3.34 GB, experts 41.93 GB (2357 of 4608 in VRAM), caches 1.55 GB, 1388 MiB free
+ds4: CUDA1 layers [11, 39] + head: weights 6.35 GB, experts 37.09 GB (1839 of 11136 in VRAM), caches 2.93 GB, 1378 MiB free
+ds4: placement hash 1ae1129242f92ea2
+ds4 prompt stream, CUDA0: 4096 tokens in 4790 ms; 1370 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 1370 from RAM (17.9 GB); 294 likely ones queued early, 222 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 4790 ms; 6065 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6065 from RAM (79.4 GB); 152 likely ones queued early, 73 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 6261 ms; 1319 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 1319 from RAM (17.3 GB); 295 likely ones queued early, 245 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 6261 ms; 7294 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 7294 from RAM (95.5 GB); 152 likely ones queued early, 58 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:09:53Z BEGIN_ARM balance
+2027-01-01T12:11:00Z READY balance 67.4 free 1370 1386
+2027-01-01T12:11:00Z DELIVERY balance split 20 20
+2027-01-01T12:11:02Z DELIVERY balance prime ttft 1.103 pp 57.9 dec 38.58 out 24 kept/offered 17 21 recall -
+2027-01-01T12:11:08Z DELIVERY balance read ttft 5.163 pp 793.5 dec 43.43 out 32 kept/offered 23 28 recall True
+2027-01-01T12:11:13Z DELIVERY balance solo ttft 0.92 pp 80.5 dec 49.16 out 192 kept/offered 131 176 recall -
+2027-01-01T12:11:23Z DELIVERY balance four ttft 3.458 pp 48.2 dec 57.51 out 384 kept/offered 221 299 recall -
+2027-01-01T12:11:26Z DELIVERY balance plain ttft 0.879 pp 84.2 dec 31.72 out 48 kept/offered 0 0 recall -
+2027-01-01T12:11:27Z DELIVERY balance spec ttft 0.632 pp 117.2 dec 58.01 out 48 kept/offered 31 45 recall -
+2027-01-01T12:11:29Z DELIVERY balance again ttft 0.631 pp 117.3 dec 32.73 out 48 kept/offered 0 0 recall -
+2027-01-01T12:11:33Z DELIVERY balance repeat ttft 0.555 pp 133.3 dec 56.77 out 192 kept/offered 131 176 recall -
+2027-01-01T12:11:42Z DELIVERY balance repeat4 ttft 2.677 pp 61.2 dec 70.4 out 384 kept/offered 221 296 recall -
+2027-01-01T12:11:50Z DELIVERY balance read12 ttft 7.502 pp 1638.2 dec 46.69 out 32 kept/offered 22 27 recall True
+2027-01-01T12:12:15Z DELIVERY balance slots 2137 1932
+2027-01-01T12:12:15Z DELIVERY balance bitwise 184320 of 184320
+2027-01-01T12:12:16Z END_ARM balance
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: PCIe lane: the copied experts pinned (172.0 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.11 GB (2137 of 8064 in VRAM), caches 2.32 GB, 1372 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.50 GB (1932 of 7680 in VRAM), caches 1.55 GB, 1386 MiB free
+ds4: placement hash 783856693ac02184
+ds4 prompt stream, CUDA0: 4096 tokens in 5030 ms; 4504 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4504 from RAM (58.9 GB); 160 likely ones queued early, 118 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5030 ms; 2467 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2467 from RAM (32.3 GB); 152 likely ones queued early, 81 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7395 ms; 6048 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6048 from RAM (79.1 GB); 160 likely ones queued early, 122 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7395 ms; 2420 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2420 from RAM (31.7 GB); 152 likely ones queued early, 81 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:12:16Z BEGIN_ARM stream
+2027-01-01T12:13:30Z READY stream 74.1 free 1264 1280
+2027-01-01T12:13:30Z DELIVERY stream split 20 20
+2027-01-01T12:13:31Z DELIVERY stream prime ttft 0.829 pp 76.1 dec 63.23 out 24 kept/offered 17 21 recall -
+2027-01-01T12:13:37Z DELIVERY stream read ttft 5.228 pp 783.5 dec 59.05 out 32 kept/offered 22 33 recall True
+2027-01-01T12:13:40Z DELIVERY stream solo ttft 0.646 pp 114.5 dec 72.8 out 192 kept/offered 131 176 recall -
+2027-01-01T12:13:46Z DELIVERY stream four ttft 1.887 pp 90.1 dec 101.06 out 384 kept/offered 221 296 recall -
+2027-01-01T12:13:48Z DELIVERY stream plain ttft 0.543 pp 136.4 dec 32.87 out 48 kept/offered 0 0 recall -
+2027-01-01T12:13:49Z DELIVERY stream spec ttft 0.43 pp 172.3 dec 78.25 out 48 kept/offered 31 45 recall -
+2027-01-01T12:13:51Z DELIVERY stream again ttft 0.401 pp 184.6 dec 32.97 out 48 kept/offered 0 0 recall -
+2027-01-01T12:13:54Z DELIVERY stream repeat ttft 0.385 pp 192.2 dec 78.88 out 192 kept/offered 131 176 recall -
+2027-01-01T12:13:59Z DELIVERY stream repeat4 ttft 1.621 pp 103.3 dec 107.17 out 384 kept/offered 221 296 recall -
+2027-01-01T12:14:08Z DELIVERY stream read12 ttft 7.902 pp 1555.2 dec 51.13 out 32 kept/offered 20 34 recall True
+2027-01-01T12:14:41Z DELIVERY stream slots 220 33
+2027-01-01T12:14:41Z DELIVERY stream bitwise 184320 of 184320
+2027-01-01T12:14:41Z END_ARM stream
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: PCIe lane: the copied experts pinned (227.7 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: seeded 5102 ranked recent slots from pinned RAM
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.11 GB (220 of 8064 in VRAM), caches 2.32 GB, 1266 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.50 GB (33 of 7680 in VRAM), caches 1.55 GB, 1280 MiB free
+ds4: placement hash 9fcaf2298ef446be
+ds4 prompt stream, CUDA0: 4096 tokens in 5129 ms; 4644 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4644 from RAM (60.8 GB); 160 likely ones queued early, 112 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5129 ms; 2476 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2476 from RAM (32.4 GB); 152 likely ones queued early, 72 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7834 ms; 6816 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6816 from RAM (89.2 GB); 160 likely ones queued early, 109 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7834 ms; 2531 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2531 from RAM (33.1 GB); 152 likely ones queued early, 70 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:14:41Z BEGIN_ARM packed
+2027-01-01T12:15:55Z READY packed 74.1 free 1282 1290
+2027-01-01T12:15:55Z DELIVERY packed split 20 20
+2027-01-01T12:15:56Z DELIVERY packed prime ttft 0.779 pp 80.9 dec 64.35 out 24 kept/offered 17 21 recall -
+2027-01-01T12:16:02Z DELIVERY packed read ttft 5.215 pp 785.6 dec 68.79 out 32 kept/offered 23 28 recall True
+2027-01-01T12:16:05Z DELIVERY packed solo ttft 0.625 pp 118.4 dec 74.64 out 192 kept/offered 131 176 recall -
+2027-01-01T12:16:11Z DELIVERY packed four ttft 1.799 pp 93.8 dec 102.86 out 384 kept/offered 221 296 recall -
+2027-01-01T12:16:13Z DELIVERY packed plain ttft 0.519 pp 142.7 dec 32.95 out 48 kept/offered 0 0 recall -
+2027-01-01T12:16:14Z DELIVERY packed spec ttft 0.429 pp 172.7 dec 78.39 out 48 kept/offered 31 45 recall -
+2027-01-01T12:16:16Z DELIVERY packed again ttft 0.394 pp 188.1 dec 32.93 out 48 kept/offered 0 0 recall -
+2027-01-01T12:16:19Z DELIVERY packed repeat ttft 0.384 pp 193.0 dec 78.94 out 192 kept/offered 131 176 recall -
+2027-01-01T12:16:24Z DELIVERY packed repeat4 ttft 1.608 pp 104.2 dec 107.23 out 384 kept/offered 221 296 recall -
+2027-01-01T12:16:32Z DELIVERY packed read12 ttft 7.855 pp 1564.6 dec 51.87 out 32 kept/offered 19 29 recall True
+2027-01-01T12:17:05Z DELIVERY packed slots 241 33
+2027-01-01T12:17:05Z DELIVERY packed bitwise 184320 of 184320
+2027-01-01T12:17:05Z END_ARM packed
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: packed wo_a layer 0 on CUDA0
+ds4: packed wo_a layer 20 on CUDA1
+ds4: packed wo_a layer 1 on CUDA0
+ds4: packed wo_a layer 21 on CUDA1
+ds4: packed wo_a layer 22 on CUDA1
+ds4: packed wo_a layer 23 on CUDA1
+ds4: packed wo_a layer 2 on CUDA0
+ds4: packed wo_a layer 24 on CUDA1
+ds4: packed wo_a layer 3 on CUDA0
+ds4: packed wo_a layer 25 on CUDA1
+ds4: packed wo_a layer 4 on CUDA0
+ds4: packed wo_a layer 26 on CUDA1
+ds4: packed wo_a layer 5 on CUDA0
+ds4: packed wo_a layer 27 on CUDA1
+ds4: packed wo_a layer 6 on CUDA0
+ds4: packed wo_a layer 28 on CUDA1
+ds4: packed wo_a layer 7 on CUDA0
+ds4: packed wo_a layer 29 on CUDA1
+ds4: packed wo_a layer 8 on CUDA0
+ds4: packed wo_a layer 30 on CUDA1
+ds4: packed wo_a layer 9 on CUDA0
+ds4: packed wo_a layer 31 on CUDA1
+ds4: packed wo_a layer 10 on CUDA0
+ds4: packed wo_a layer 32 on CUDA1
+ds4: packed wo_a layer 11 on CUDA0
+ds4: packed wo_a layer 33 on CUDA1
+ds4: packed wo_a layer 12 on CUDA0
+ds4: packed wo_a layer 34 on CUDA1
+ds4: packed wo_a layer 13 on CUDA0
+ds4: packed wo_a layer 35 on CUDA1
+ds4: packed wo_a layer 14 on CUDA0
+ds4: packed wo_a layer 36 on CUDA1
+ds4: packed wo_a layer 37 on CUDA1
+ds4: packed wo_a layer 15 on CUDA0
+ds4: packed wo_a layer 38 on CUDA1
+ds4: packed wo_a layer 16 on CUDA0
+ds4: packed wo_a layer 39 on CUDA1
+ds4: packed wo_a layer 17 on CUDA0
+ds4: packed wo_a layer 18 on CUDA0
+ds4: packed wo_a layer 19 on CUDA0
+ds4: PCIe lane: the copied experts pinned (227.4 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: seeded 5120 ranked recent slots from pinned RAM
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.39 GB (241 of 8064 in VRAM), caches 2.32 GB, 1284 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.78 GB (33 of 7680 in VRAM), caches 1.55 GB, 1290 MiB free
+ds4: placement hash dca416bc09d1919d
+ds4 prompt stream, CUDA0: 4096 tokens in 5116 ms; 4621 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4621 from RAM (60.5 GB); 160 likely ones queued early, 114 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5116 ms; 2494 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2494 from RAM (32.6 GB); 152 likely ones queued early, 74 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7787 ms; 6790 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6790 from RAM (88.9 GB); 160 likely ones queued early, 111 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7787 ms; 2497 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2497 from RAM (32.7 GB); 152 likely ones queued early, 67 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:17:06Z BEGIN_ARM packed2
+2027-01-01T12:18:20Z READY packed2 74.4 free 1282 1290
+2027-01-01T12:18:20Z DELIVERY packed2 split 20 20
+2027-01-01T12:18:22Z DELIVERY packed2 prime ttft 0.785 pp 80.4 dec 64.27 out 24 kept/offered 17 21 recall -
+2027-01-01T12:18:27Z DELIVERY packed2 read ttft 5.216 pp 785.3 dec 60.4 out 32 kept/offered 22 33 recall True
+2027-01-01T12:18:30Z DELIVERY packed2 solo ttft 0.628 pp 117.9 dec 74.6 out 192 kept/offered 131 176 recall -
+2027-01-01T12:18:36Z DELIVERY packed2 four ttft 1.807 pp 93.2 dec 102.73 out 384 kept/offered 221 296 recall -
+2027-01-01T12:18:38Z DELIVERY packed2 plain ttft 0.516 pp 143.5 dec 32.96 out 48 kept/offered 0 0 recall -
+2027-01-01T12:18:39Z DELIVERY packed2 spec ttft 0.429 pp 172.5 dec 78.23 out 48 kept/offered 31 45 recall -
+2027-01-01T12:18:41Z DELIVERY packed2 again ttft 0.398 pp 186.2 dec 32.94 out 48 kept/offered 0 0 recall -
+2027-01-01T12:18:44Z DELIVERY packed2 repeat ttft 0.383 pp 193.3 dec 79.08 out 192 kept/offered 131 176 recall -
+2027-01-01T12:18:49Z DELIVERY packed2 repeat4 ttft 1.612 pp 103.8 dec 107.42 out 384 kept/offered 221 296 recall -
+2027-01-01T12:18:57Z DELIVERY packed2 read12 ttft 7.841 pp 1567.3 dec 60.81 out 32 kept/offered 22 28 recall True
+2027-01-01T12:19:30Z DELIVERY packed2 slots 241 33
+2027-01-01T12:19:30Z DELIVERY packed2 bitwise 184320 of 184320
+2027-01-01T12:19:30Z END_ARM packed2
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: packed wo_a layer 20 on CUDA1
+ds4: packed wo_a layer 0 on CUDA0
+ds4: packed wo_a layer 1 on CUDA0
+ds4: packed wo_a layer 21 on CUDA1
+ds4: packed wo_a layer 22 on CUDA1
+ds4: packed wo_a layer 23 on CUDA1
+ds4: packed wo_a layer 2 on CUDA0
+ds4: packed wo_a layer 24 on CUDA1
+ds4: packed wo_a layer 3 on CUDA0
+ds4: packed wo_a layer 25 on CUDA1
+ds4: packed wo_a layer 4 on CUDA0
+ds4: packed wo_a layer 26 on CUDA1
+ds4: packed wo_a layer 5 on CUDA0
+ds4: packed wo_a layer 27 on CUDA1
+ds4: packed wo_a layer 6 on CUDA0
+ds4: packed wo_a layer 28 on CUDA1
+ds4: packed wo_a layer 7 on CUDA0
+ds4: packed wo_a layer 29 on CUDA1
+ds4: packed wo_a layer 8 on CUDA0
+ds4: packed wo_a layer 30 on CUDA1
+ds4: packed wo_a layer 9 on CUDA0
+ds4: packed wo_a layer 31 on CUDA1
+ds4: packed wo_a layer 10 on CUDA0
+ds4: packed wo_a layer 32 on CUDA1
+ds4: packed wo_a layer 11 on CUDA0
+ds4: packed wo_a layer 12 on CUDA0
+ds4: packed wo_a layer 33 on CUDA1
+ds4: packed wo_a layer 13 on CUDA0
+ds4: packed wo_a layer 34 on CUDA1
+ds4: packed wo_a layer 14 on CUDA0
+ds4: packed wo_a layer 35 on CUDA1
+ds4: packed wo_a layer 36 on CUDA1
+ds4: packed wo_a layer 37 on CUDA1
+ds4: packed wo_a layer 15 on CUDA0
+ds4: packed wo_a layer 38 on CUDA1
+ds4: packed wo_a layer 16 on CUDA0
+ds4: packed wo_a layer 17 on CUDA0
+ds4: packed wo_a layer 39 on CUDA1
+ds4: packed wo_a layer 18 on CUDA0
+ds4: packed wo_a layer 19 on CUDA0
+ds4: PCIe lane: the copied experts pinned (227.4 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: seeded 5120 ranked recent slots from pinned RAM
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.39 GB (241 of 8064 in VRAM), caches 2.32 GB, 1284 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.78 GB (33 of 7680 in VRAM), caches 1.55 GB, 1290 MiB free
+ds4: placement hash dca416bc09d1919d
+ds4 prompt stream, CUDA0: 4096 tokens in 5119 ms; 4622 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4622 from RAM (60.5 GB); 160 likely ones queued early, 114 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5119 ms; 2506 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2506 from RAM (32.8 GB); 152 likely ones queued early, 72 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7773 ms; 6799 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6799 from RAM (89.0 GB); 160 likely ones queued early, 112 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7773 ms; 2473 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2473 from RAM (32.4 GB); 152 likely ones queued early, 70 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:19:31Z BEGIN_ARM stream2
+2027-01-01T12:20:46Z READY stream2 74.9 free 1264 1280
+2027-01-01T12:20:46Z DELIVERY stream2 split 20 20
+2027-01-01T12:20:47Z DELIVERY stream2 prime ttft 0.782 pp 80.6 dec 64.2 out 24 kept/offered 17 21 recall -
+2027-01-01T12:20:53Z DELIVERY stream2 read ttft 5.244 pp 781.1 dec 65.79 out 32 kept/offered 21 22 recall True
+2027-01-01T12:20:56Z DELIVERY stream2 solo ttft 0.622 pp 119.1 dec 74.75 out 192 kept/offered 131 176 recall -
+2027-01-01T12:21:01Z DELIVERY stream2 four ttft 1.805 pp 93.5 dec 102.45 out 384 kept/offered 221 296 recall -
+2027-01-01T12:21:03Z DELIVERY stream2 plain ttft 0.538 pp 137.7 dec 33.18 out 48 kept/offered 0 0 recall -
+2027-01-01T12:21:04Z DELIVERY stream2 spec ttft 0.427 pp 173.4 dec 78.49 out 48 kept/offered 31 45 recall -
+2027-01-01T12:21:06Z DELIVERY stream2 again ttft 0.395 pp 187.7 dec 32.96 out 48 kept/offered 0 0 recall -
+2027-01-01T12:21:09Z DELIVERY stream2 repeat ttft 0.384 pp 192.7 dec 79.14 out 192 kept/offered 131 176 recall -
+2027-01-01T12:21:14Z DELIVERY stream2 repeat4 ttft 1.621 pp 103.3 dec 107.12 out 384 kept/offered 221 296 recall -
+2027-01-01T12:21:23Z DELIVERY stream2 read12 ttft 7.88 pp 1559.6 dec 60.78 out 32 kept/offered 21 26 recall True
+2027-01-01T12:21:56Z DELIVERY stream2 slots 220 33
+2027-01-01T12:21:56Z DELIVERY stream2 bitwise 184320 of 184320
+2027-01-01T12:21:56Z END_ARM stream2
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: PCIe lane: the copied experts pinned (227.7 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: seeded 5102 ranked recent slots from pinned RAM
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.11 GB (220 of 8064 in VRAM), caches 2.32 GB, 1266 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.50 GB (33 of 7680 in VRAM), caches 1.55 GB, 1280 MiB free
+ds4: placement hash 9fcaf2298ef446be
+ds4 prompt stream, CUDA0: 4096 tokens in 5147 ms; 4637 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4637 from RAM (60.7 GB); 160 likely ones queued early, 112 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5147 ms; 2507 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2507 from RAM (32.8 GB); 152 likely ones queued early, 70 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7812 ms; 6846 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6846 from RAM (89.6 GB); 160 likely ones queued early, 109 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7812 ms; 2523 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2523 from RAM (33.0 GB); 152 likely ones queued early, 71 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:21:56Z BEGIN_ARM balance2
+2027-01-01T12:23:04Z READY balance2 67.6 free 1370 1386
+2027-01-01T12:23:04Z DELIVERY balance2 split 20 20
+2027-01-01T12:23:06Z DELIVERY balance2 prime ttft 1.005 pp 63.5 dec 43.57 out 24 kept/offered 17 21 recall -
+2027-01-01T12:23:12Z DELIVERY balance2 read ttft 5.134 pp 797.8 dec 44.4 out 32 kept/offered 23 28 recall True
+2027-01-01T12:23:16Z DELIVERY balance2 solo ttft 0.911 pp 81.3 dec 49.33 out 192 kept/offered 131 176 recall -
+2027-01-01T12:23:26Z DELIVERY balance2 four ttft 3.352 pp 49.2 dec 59.12 out 384 kept/offered 221 299 recall -
+2027-01-01T12:23:29Z DELIVERY balance2 plain ttft 0.884 pp 83.7 dec 32.04 out 48 kept/offered 0 0 recall -
+2027-01-01T12:23:30Z DELIVERY balance2 spec ttft 0.611 pp 121.2 dec 56.33 out 48 kept/offered 31 45 recall -
+2027-01-01T12:23:32Z DELIVERY balance2 again ttft 0.632 pp 117.2 dec 32.76 out 48 kept/offered 0 0 recall -
+2027-01-01T12:23:36Z DELIVERY balance2 repeat ttft 0.556 pp 133.1 dec 57.74 out 192 kept/offered 131 176 recall -
+2027-01-01T12:23:44Z DELIVERY balance2 repeat4 ttft 2.702 pp 61.0 dec 69.72 out 384 kept/offered 221 296 recall -
+2027-01-01T12:23:53Z DELIVERY balance2 read12 ttft 7.47 pp 1645.1 dec 41.57 out 32 kept/offered 21 30 recall True
+2027-01-01T12:24:18Z DELIVERY balance2 slots 2137 1932
+2027-01-01T12:24:18Z DELIVERY balance2 bitwise 184320 of 184320
+2027-01-01T12:24:19Z END_ARM balance2
+ds4: DS4_DECODE_SPLIT: 20,20 trunk layers (YOCO suffix from 20)
+ds4: PCIe lane: the copied experts pinned (172.0 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: CUDA0 layers [0, 42]: weights 5.15 GB, experts 39.11 GB (2137 of 8064 in VRAM), caches 2.32 GB, 1372 MiB free
+ds4: CUDA1 layers [20, 39] + head: weights 4.54 GB, experts 40.50 GB (1932 of 7680 in VRAM), caches 1.55 GB, 1386 MiB free
+ds4: placement hash 783856693ac02184
+ds4 prompt stream, CUDA0: 4096 tokens in 5003 ms; 4502 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 4502 from RAM (58.9 GB); 160 likely ones queued early, 117 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 5003 ms; 2437 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2437 from RAM (31.9 GB); 152 likely ones queued early, 76 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 7363 ms; 6026 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6026 from RAM (78.9 GB); 160 likely ones queued early, 123 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 7363 ms; 2390 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 2390 from RAM (31.3 GB); 152 likely ones queued early, 79 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+2027-01-01T12:24:19Z BEGIN_ARM normal2
+2027-01-01T12:25:28Z READY normal2 68.7 free 1386 1378
+2027-01-01T12:25:28Z DELIVERY normal2 split 11 29
+2027-01-01T12:25:29Z DELIVERY normal2 prime ttft 1.054 pp 60.7 dec 31.58 out 24 kept/offered 17 21 recall -
+2027-01-01T12:25:35Z DELIVERY normal2 read ttft 4.878 pp 839.8 dec 30.64 out 32 kept/offered 23 30 recall True
+2027-01-01T12:25:41Z DELIVERY normal2 solo ttft 1.023 pp 72.4 dec 41.49 out 192 kept/offered 131 176 recall -
+2027-01-01T12:25:53Z DELIVERY normal2 four ttft 3.905 pp 42.5 dec 47.45 out 384 kept/offered 221 296 recall -
+2027-01-01T12:25:56Z DELIVERY normal2 plain ttft 0.923 pp 80.2 dec 30.68 out 48 kept/offered 0 0 recall -
+2027-01-01T12:25:57Z DELIVERY normal2 spec ttft 0.785 pp 94.3 dec 46.28 out 48 kept/offered 31 45 recall -
+2027-01-01T12:26:00Z DELIVERY normal2 again ttft 0.806 pp 91.8 dec 32.38 out 48 kept/offered 0 0 recall -
+2027-01-01T12:26:04Z DELIVERY normal2 repeat ttft 0.729 pp 101.5 dec 48.83 out 192 kept/offered 131 176 recall -
+2027-01-01T12:26:15Z DELIVERY normal2 repeat4 ttft 3.317 pp 49.6 dec 56.24 out 384 kept/offered 221 296 recall -
+2027-01-01T12:26:22Z DELIVERY normal2 read12 ttft 6.411 pp 1916.9 dec 34.47 out 32 kept/offered 21 27 recall True
+2027-01-01T12:26:48Z DELIVERY normal2 slots 2357 1839
+2027-01-01T12:26:48Z DELIVERY normal2 bitwise 184320 of 184320
+2027-01-01T12:26:48Z END_ARM normal2
+ds4: PCIe lane: the copied experts pinned (171.1 GB in 0.0 s): streamed ones pulled in place
+ds4: plan-order CPU contributions: 167772160 bytes
+ds4: lane check: IQ2_XS/IQ2_XS/MXFP4 13086720 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_XXS/IQ2_XXS/MXFP4 12349440 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/MXFP4 13824000 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA0: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ2_S/IQ2_S/Q3_K 12625920 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/MXFP4 15298560 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/MXFP4 16404480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: IQ3_XXS/IQ3_XXS/IQ3_S 14100480 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: lane check: Q3_K/Q3_K/Q3_K 15206400 B: an expert on the CPU lane vs streamed to CUDA1: 20480 of 20480 outputs bit-identical, max |diff| 0 (0 of the largest output)
+ds4: CUDA0 layers [0, 42]: weights 3.34 GB, experts 41.93 GB (2357 of 4608 in VRAM), caches 1.55 GB, 1388 MiB free
+ds4: CUDA1 layers [11, 39] + head: weights 6.35 GB, experts 37.09 GB (1839 of 11136 in VRAM), caches 2.93 GB, 1378 MiB free
+ds4: placement hash 1ae1129242f92ea2
+ds4 prompt stream, CUDA0: 4096 tokens in 4739 ms; 1366 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 1366 from RAM (17.9 GB); 294 likely ones queued early, 222 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 4096 tokens in 4739 ms; 6007 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 6007 from RAM (78.6 GB); 152 likely ones queued early, 73 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA0: 12288 tokens in 6326 ms; 1347 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 1347 from RAM (17.6 GB); 296 likely ones queued early, 245 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
+ds4 prompt stream, CUDA1: 12288 tokens in 6326 ms; 7359 experts streamed: 0 from the files (0.0 GB, 0.00 GB/s: 0.0 GB from the disk unbuffered, 0.0 GB through the page cache), 7359 from RAM (96.3 GB); 152 likely ones queued early, 62 of them unpicked; the compute waited 0 ms for reads; io threads busy 0 ms, copy_ahead staging 0 ms, DMA issues 0 ms, slot waits 0 ms
