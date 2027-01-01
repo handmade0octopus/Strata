@@ -12,6 +12,8 @@ The unmodified release `0ad1f3d24c201765f14a0946cff9b4547b2c0daf` exited 1 at la
 | [12992](https://github.com/Niko1221/Strata/pull/12992) | flow | [`bb91c149f92607d0ad6c8b0ee20827a5551eb16d`](https://github.com/handmade0octopus/Strata/commit/bb91c149f92607d0ad6c8b0ee20827a5551eb16d) |
 | [12993](https://github.com/Niko1221/Strata/pull/12993) | parity | [`62241992e00994ad1bd3013e0acb84f7f7aa642f`](https://github.com/handmade0octopus/Strata/commit/62241992e00994ad1bd3013e0acb84f7f7aa642f) |
 
+[Integration checks, platform commands and stock reruns](checks.md)
+
 ## What changes between runs
 
 The generation runs all use `ab344cfd4f7044bf0227582ad049d33e14b6ecf5`. **Normal** uses the YOCO prompt planner. It discounts the layers the prompt can skip and placed 11/29 layers on this pair. **Balance** adds `DS4_DECODE_SPLIT=1` to account for every layer during generation, giving 20/20. **Stream** adds `DS4_WINDOW_STREAMING=1` to overlap expert transfers, rank recent slots and draft in pairs. **Packed** also sets `DS4_PACK_WOA=1`, sharing one allocation across eight Q8_0 attention slices per layer. Every generation run uses `DS4_IQ_Q8K=1 DS4_EXACT_LANE=1 DS4_PLAN_SUM=1` for matching CPU and GPU reductions and router-order summation.
