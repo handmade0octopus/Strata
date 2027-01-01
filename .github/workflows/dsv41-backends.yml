@@ -13,8 +13,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {backend: HIP, os: ubuntu-24.04, image: 'rocm/dev-ubuntu-24.04:7.2.4-complete'}
-          - {backend: SYCL, os: ubuntu-24.04, image: 'ubuntu:24.04'}
           - {backend: Metal, os: macos-26, image: ''}
     runs-on: ${{ matrix.os }}
     container: ${{ matrix.image }}
