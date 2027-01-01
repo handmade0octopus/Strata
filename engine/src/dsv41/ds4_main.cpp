@@ -122,7 +122,12 @@ void usage() {
                  "           [--vision on|off] [--vision-mode auto|cpu|gpu] [--vision-resident (--serve: keep the picture tower on the card; default: in RAM between pictures)] [--mmap-experts on|off|auto] [--decode-graphs on|off] [--parallel N (--serve: N conversations at once)]\n"
                  "           (--ids I,J,... [--images FILE] [--n N] [--dump-logits FILE] | --serve\n"
                  "           | --encode-image FILE.rgb --size WxH --dump-image OUT\n"
-                 "           | --pack-info)\n");
+                 "           | --pack-info)\n"
+                 "Layer placement (environment):\n"
+                 "  DS4_DECODE_SPLIT=1  Balance all layers for decode on two GPUs with chunked YOCO prompts.\n"
+                 "                      Keeps the prompt skip; long prompts may take longer.\n"
+                 "  DS4_SPLIT=20,20     Set trunk layer counts per GPU group manually (example for 40 layers).\n"
+                 "                      Overrides automatic placement, including DS4_DECODE_SPLIT.\n");
 }
 
 // stdin lines on a thread, so a request can see STOP while it decodes.  read(2), not std::cin - glibc's exit()
@@ -1987,6 +1992,23 @@ int serve(strata::ds4::Model& m, const std::string& eos_list, bool spec, float c
                     drafts[(size_t) dix[(size_t) j]] = std::move(dd[(size_t) j]);
                     confs[(size_t) dix[(size_t) j]] = std::move(cc[(size_t) j]);
                 }
+            } else if (nd == 4 && m.window_streaming() && m.can_draft_multi(dsv.data(), 2) &&
+                       m.can_draft_multi(dsv.data() + 2, 2)) {
+                // Full blocks of five rows fit in pairs when four would exceed kWin.
+                for (int first : {0, 2}) {
+                    std::vector<std::vector<int>> dd;
+                    std::vector<std::vector<float>> cc;
+                    const int needed = std::max(rooms[dix[first]], rooms[dix[first + 1]]) - 1;
+                    if (!m.draft_multi(dsv.data() + first, dys.data() + first, 2, dd, cc, err, needed)) {
+                        failed = true;
+                        break;
+                    }
+                    for (int j = 0; j < 2; ++j) {
+                        const size_t ix = (size_t) dix[(size_t) (first + j)];
+                        drafts[ix] = std::move(dd[(size_t) j]);
+                        confs[ix] = std::move(cc[(size_t) j]);
+                    }
+                }
             } else
                 for (int j = 0; j < nd && !failed; ++j) {
                     bind(dsv[(size_t) j]);
@@ -2984,6 +3006,10 @@ int main(int argc, char** argv) {
         else if (a == "--layer-split") (void) val("--layer-split");   // the server's (this engine balances its own split)
         else if (a == "--help" || a == "-h") {
             usage();
+            std::fprintf(stderr,
+                         "  DS4_WINDOW_STREAMING=1  Overlap CUDA expert fetches, rank recent slots and draft in pairs.\n"
+                         "                          Requires a GGUF stream lane and pinned, single-part expert copies.\n"
+                         "                          Uses additional host RAM. Off by default.\n");
             return 0;
         } else {
             std::fprintf(stderr, "unknown option %s\n", a.c_str());

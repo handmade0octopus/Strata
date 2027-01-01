@@ -1128,12 +1128,16 @@ __global__ void __launch_bounds__(128) mx_combine_kernel(const CombArgs a) {
     if (r >= a.n_embd) return;
     float m = 0.0f;
     const int base = t * 8;
+    const int cpu = a.cpu_flag != nullptr ? a.cpu_flag[t] : 0;
     for (int i = 0; i < a.k; ++i) {
         const int e = base + i;
-        const float pi = a.plan_ptr[e] != 0ull ? a.part[(size_t) e * a.n_embd + r] : 0.0f;
+        const size_t pos = (size_t)e * a.n_embd + r;
+        float pi = 0.0f;
+        if (a.plan_ptr[e] != 0ull) pi = a.part[pos];
+        else if ((cpu & kCpuPlan) && (cpu & (1 << i))) pi = a.cpu_part[pos];
         m = __fmaf_rn(a.plan_w[e], pi, m);
     }
-    if (a.cpu_flag != nullptr && a.cpu_flag[t]) m = __fadd_rn(m, a.cpu_part[(size_t) t * a.cpu_stride + r]);
+    if (cpu && !(cpu & kCpuPlan)) m = __fadd_rn(m, a.cpu_part[(size_t) t * a.cpu_stride + r]);
     const float sh = a.sh_out != nullptr ? a.sh_out[(size_t) t * a.n_embd + r] : 0.0f;
     a.out[(size_t) t * a.out_stride + r] = __fadd_rn(m, sh);
 }
@@ -2036,7 +2040,7 @@ void moe_down(const x3::MoeArgs& a, const float* h, const float* sh_out, float* 
     check("moe_down");
 }
 
-bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
+bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x, int limit_groups) {
     if (a.T < 1 || a.T > kMaxEnt || !mx_geometry("win_experts", a.k, a.n_embd, a.n_ff) || a.h == nullptr ||
         a.part == nullptr) {
         std::fprintf(stderr, "ds4 gguf win_experts: not covered (T %d)\n", a.T);
@@ -2057,7 +2061,9 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
     m.xd = sc->xd;
     m.hq = sc->hq;
     m.hd = sc->hd;
-    const int groups = a.T * a.k;   // at most (the blocks past the real count return at once)
+    const int groups = limit_groups > 0 ? std::min(a.T * a.k, limit_groups) : a.T * a.k;
+    // Each warp iterates through all entries. Keep small groups cheap even in a full window.
+    const int ne = window_streaming() ? std::min(a.T, 4) : a.T;
     const bool mx = mx_experts(a.lay);
     const bool down_mx = mx_down(a.lay);
     iq::Args ia;
@@ -2081,9 +2087,9 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
         if (!::strata::dsv41::metal_host::mx_gu(a.plan_ptr, a.grp_ptr, a.grp_start, a.grp_ent, a.n_groups,
                                                 a.lay.trellis, a.n_embd, a.n_ff, a.limit, sc->xq, sc->xd, a.h, groups))
 #endif
-            launch_groups<GateUpK>(m, a.n_ff, groups, a.T, s);
+            launch_groups<GateUpK>(m, a.n_ff, groups, ne, s);
     } else {
-        iq::gate_up(ia, groups, a.T, s);
+        iq::gate_up(ia, groups, ne, s);
     }
     // A mixed expert still needs per-32 MXFP4 scales here, even with DS4_IQ_Q8K on for gate/up.
     (down_mx ? q8_quant : iq_act_quant)(a.h, (size_t) a.n_ff, a.T * 8, a.n_ff, sc->hq, sc->hd, s);
@@ -2093,9 +2099,9 @@ bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x) {
         if (!::strata::dsv41::metal_host::mx_dn(a.plan_ptr, a.grp_ptr, a.grp_start, a.grp_ent, a.n_groups,
                                                 a.lay.trellis, a.n_embd, a.n_ff, sc->hq, sc->hd, a.part, groups))
 #endif
-            launch_groups<DownK>(m, a.n_embd, groups, a.T, s);
+            launch_groups<DownK>(m, a.n_embd, groups, ne, s);
     } else {
-        iq::down(ia, groups, a.T, s);
+        iq::down(ia, groups, ne, s);
     }
     check("win_experts_compute");
     return true;

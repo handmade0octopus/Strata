@@ -18,6 +18,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cuda_runtime.h>
 
 namespace strata::ds4::gguf {
@@ -31,6 +32,9 @@ constexpr int kFmtGG = 4;      // x3::Mat::fmt: ggml's low-bit block type m.K (d
                                // Q4_K), [n][k / 256]
 constexpr int kMxBlock = 32, kMxBytes = 17, kQ8Bytes = 34;
 constexpr int kTypeMXFP4 = 39;   // ggml's type id
+// cpu_flag is normally 0 (absent) or 1 (weighted subtotal). With this bit
+// set, cpu_part uses the GPU plan's layout and the low byte selects CPU picks.
+constexpr int kCpuPlan = 1 << 8;
 
 /// Bytes of an MXFP4 row of k values (k % 32 == 0), and of a matrix of n such rows.
 __host__ __device__ inline size_t mx_row_bytes(int64_t k) { return (size_t) (k / kMxBlock) * kMxBytes; }
@@ -77,7 +81,19 @@ void rows(const x3::Mat& m, uint16_t* dst, bool bf16, cudaStream_t s);
 void moe_gate_up(const x3::MoeArgs& a, const float* x, float* h, cudaStream_t s);
 void moe_down(const x3::MoeArgs& a, const float* h, const float* sh_out, float* out, cudaStream_t s);
 bool win_experts(const x3::WinArgs& a, cudaStream_t s);
-bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x = true);
+// One policy for the scheduler and both passes of the GGUF window.
+static inline bool window_streaming() {
+#if defined(__CUDACC__) && !defined(STRATA_USE_HIP) && !defined(STRATA_METAL) && !defined(STRATA_DS4_SYCL)
+    static const bool on = [] {
+        const char* v = std::getenv("DS4_WINDOW_STREAMING");
+        return v && std::atoi(v) == 1;
+    }();
+    return on;
+#else
+    return false;
+#endif
+}
+bool win_experts_compute(const x3::WinArgs& a, cudaStream_t s, bool quant_x = true, int limit_groups = 0);
 void win_experts_finish(const x3::WinArgs& a, cudaStream_t s);
 void set_gate_up(const x3::SetArgs& a, const float* x, int ldx, const int* row_idx, uint16_t* h16, int ldh,
                  cudaStream_t s);
