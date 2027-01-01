@@ -1,6 +1,6 @@
 # DeepSeek V4.1 Flash 1214 on Strata v0.2.48
 
-1 January 2027 UTC · engine 0.1.100 · Debian 13.8, EPYC 7452, 468.75 GiB RAM available to the container, two RTX 4090 D cards (49,140 MiB each at 250 W), driver 620.70.06. The timing and scoring runs used this one system. Additional checks used a Debian VM and a Windows RTX 5080. AI assisted with the code, tests and report. Personal human review and reruns remain unconfirmed.
+1 January 2027 UTC · engine 0.1.100 · Debian 13.8, EPYC 7452, 468.75 GiB RAM available to the container, two RTX 4090 D cards (49,140 MiB each at 250 W), driver 620.70.06. The timing and scoring runs used this one system. Additional checks used a Debian VM and a Windows RTX 5080. AI assisted with the code, tests and report. The contributor confirmed personally reading and understanding every changed line in all five PRs, running the builds, tests and benchmarks on NVIDIA hardware, and verifying the claims. The published logs are from the automated runs.
 
 The unmodified release `0ad1f3d24c201765f14a0946cff9b4547b2c0daf` exited 1 at layer 0 with `IQ2_XS / IQ2_XS / MXFP4`. The mixed loader is needed for this Unsloth UD-IQ3_XXS pack with MXFP8 Engram and DSpark. Each pull request starts from the release. [Combined source `ab344cfd4`](https://github.com/handmade0octopus/Strata/commit/ab344cfd4f7044bf0227582ad049d33e14b6ecf5) has the exact tree used for the combined runs: `9b31c65f615f1bd2169620763af26291bf429a44`. SHA-256 of the combined Linux engine: `880f6f9b708fa5126e63cb4735834b26b9e68c916042fb98f3e2a03153bf5c22`.
 

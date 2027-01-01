@@ -61,6 +61,35 @@ Additional Q10 invocations used `b\ds4_q10_cuda_test.exe` with `DS4_IQ_Q8K=1` on
 
 **Compile and link only.** The release and all five independent heads built on [HIP gfx1100](https://github.com/handmade0octopus/Strata/actions/runs/53135685642/job/164541871552) (ROCm 7.2.4, including `ds4_q10_hip_test`), [SYCL SPIR-V](https://github.com/handmade0octopus/Strata/actions/runs/53135685642/job/164541871347) (oneAPI 2026.1.1) and [Metal](https://github.com/handmade0octopus/Strata/actions/runs/53139268626/job/164553063135) (macOS 26, metal-cpp 26). [Commands](https://github.com/handmade0octopus/Strata/blob/55d1dfb709b875e1b4c88486f58cc256eabb9c1e/.github/workflows/dsv41-backends.yml). GitHub cancelled the first Metal job before assigning a runner. The Metal-only retry passed. AMD, Intel and Apple GPU execution remains untested.
 
+## Hardware tests requested
+
+**Unrun on HIP, SYCL and Metal.** Each PR modifies `ds4_model.cu`. The [CUDA and HIP](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/engine/src/dsv41/CMakeLists.txt#L236-L246), [SYCL](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/engine/src/dsv41/sycl/CMakeLists.txt#L224-L237) and [Metal](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/engine/metal/CMakeLists.txt#L418-L425) builds share that file. Several options are CUDA-only, but the common loader, planner and scheduler still need regression checks on the other devices. [Strata requests drafts until hardware coverage is available](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/AGENTS.md#L146-L148).
+
+If you have one of these GPUs, please compare [v0.2.48](https://github.com/Niko1221/Strata/commit/0ad1f3d24c201765f14a0946cff9b4547b2c0daf) and **one independent head** on the same machine. Use the build commands above with your architecture. Pick a 1214 pack that already runs on your backend. The mixed UD-IQ3_XXS shards are only for the additional rejection test in 12989.
+
+For a short generation check, set `ENGINE` to the executable (`strata-dsv41` or `strata_ds4`), `PACK` to the prepared metadata directory and `GPUS` to `0` or a supported pair such as `0,1`. Start a fresh shell without other DS4 overrides. Run the control on each executable, then repeat on the PR head with the change in its row.
+
+```bash
+run_ds4() {
+    DS4_PLACE_HASH=1 "$ENGINE" --pack "$PACK" --profile-readonly --gpus "$GPUS" \
+        --max-context 4096 --vision off --dspark off --verbose \
+        --ids 63356,15,671,17315,30 --temperature 0 --n 16
+}
+run_ds4
+```
+
+| PR and head | Extra check on the PR head |
+|---|---|
+| [12989](https://github.com/Niko1221/Strata/pull/12989) · [`de7874126`](https://github.com/handmade0octopus/Strata/commit/de7874126d45f0c20f2037f82fff18598cc3f337) | Check normal generation with CPU offload. If you have the mixed pack, point `PACK` at it and repeat. Report where the backend rejects the unsupported combination and the exit code. |
+| [12990](https://github.com/Niko1221/Strata/pull/12990) · [`95218fe3d`](https://github.com/handmade0octopus/Strata/commit/95218fe3d76d367be0ad5edf538e6947999fc4e3) | Use `DS4_PACK_WOA=1 run_ds4` with Q8_0 attention slices. Check for normal loading and generation without a `packed wo_a layer` message on these backends. |
+| [12991](https://github.com/Niko1221/Strata/pull/12991) · [`88e3e9519`](https://github.com/handmade0octopus/Strata/commit/88e3e9519272194f9ee7b190fa9b93dc18d089e4) | Use `DS4_DECODE_SPLIT=1 run_ds4`. With two supported GPUs, chunking and a YOCO suffix, record the cuts with and without the option. Leave `DS4_SPLIT` unset. A single GPU should still work and cannot test the two-GPU cut. |
+| [12992](https://github.com/Niko1221/Strata/pull/12992) · [`bb91c149f`](https://github.com/handmade0octopus/Strata/commit/bb91c149f92607d0ad6c8b0ee20827a5551eb16d) | Use `DS4_WINDOW_STREAMING=1 run_ds4`. Compare the cache and generation logs with the control. The CUDA scheduling option should stay inactive. Report any hang or device error. |
+| [12993](https://github.com/Niko1221/Strata/pull/12993) · [`62241992e`](https://github.com/handmade0octopus/Strata/commit/62241992e00994ad1bd3013e0acb84f7f7aa642f) | Check ordinary generation with CPU offload. Try `DS4_EXACT_LANE=1 run_ds4` and `DS4_PLAN_SUM=1 run_ds4` separately. Each should stop at the CUDA-only guard on a valid pack. |
+
+Without weights, device tests can still help isolate kernel failures. HIP: run `ds4_q10_hip_test` (exit 77 is a skip). SYCL: build and run [`ds4_sycl_test`](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/engine/src/dsv41/sycl/CMakeLists.txt#L259-L268). Apple Silicon: configure the [separate Metal test project](https://github.com/Niko1221/Strata/blob/0ad1f3d24c201765f14a0946cff9b4547b2c0daf/engine/src/dsv41/metal/CMakeLists.txt#L79-L86) with Xcode's Metal toolchain, then build and run `ds4_metal_test`. These checks alone do not exercise the shared model loader.
+
+Please reply on the relevant PR with the two commit IDs, GPU and memory, OS, driver, compiler, pack name, exact commands, exit codes and sanitized output. Flag any skipped test, CPU fallback or token difference. This short check is for correctness. For speed claims, include repeated A/B/B/A measurements of both prefill and decode with the same workload.
+
 ## Release reruns
 
 The following selectors all failed or errored in the combined run. The status column shows the **unmodified release** in a clean checkout for each group. From `terminal` run `python -m pytest -q -p no:cacheprovider -o junit_family=xunit2 --tb=no -- SELECTOR` with the listed test IDs. For `py-tools`, insert `--rootdir=..` before `--`. The first two server shards were rerun together. Outside this table, `serve/test_vision_workdir.py::RunningReader::test_a_picture_is_read_after_the_folder_of_a_running_reader_returns` timed out on both builds. Use `-o faulthandler_timeout=10` and an external time limit to capture the waiting stack.
