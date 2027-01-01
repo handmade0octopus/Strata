@@ -1,0 +1,104 @@
+name: DeepSeek 1214 backend builds
+on:
+  push:
+    branches: [ci/dsv41-048]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'handmade0octopus/Strata'
+    name: ${{ matrix.backend }} compile and link
+    timeout-minutes: 48
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {backend: HIP, os: ubuntu-24.04, image: 'rocm/dev-ubuntu-24.04:7.2.4-complete'}
+          - {backend: SYCL, os: ubuntu-24.04, image: 'ubuntu:24.04'}
+          - {backend: Metal, os: macos-26, image: ''}
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.image }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Build tools
+        if: runner.os == 'Linux'
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+            git ca-certificates g++ cmake ninja-build curl gpg
+      - name: oneAPI
+        if: matrix.backend == 'SYCL'
+        run: |
+          curl -fsSL https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB |
+            gpg --dearmor -o /usr/share/keyrings/oneapi-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" > /etc/apt/sources.list.d/oneAPI.list
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+            intel-oneapi-compiler-dpcpp-cpp-2026.1=2026.1.1-325
+      - name: Apple metal-cpp
+        if: matrix.backend == 'Metal'
+        run: |
+          command -v ninja || brew install ninja
+          curl -fsSL https://developer.apple.com/metal/cpp/files/metal-cpp_26.zip -o metal-cpp.zip
+          echo '4df3c078b9aadcb516212e9cb03004cbc5ce9a3e9c068fa3144d021db585a3a4  metal-cpp.zip' | shasum -a 256 -c -
+          unzip -q metal-cpp.zip
+      - name: Fetch pinned release and single-commit heads
+        run: |
+          git init src
+          git -C src fetch -q --depth=2 --no-tags https://github.com/handmade0octopus/Strata.git \
+            de7874126d45f0c20f2037f82fff18598cc3f337 95218fe3d76d367be0ad5edf538e6947999fc4e3 88e3e9519272194f9ee7b190fa9b93dc18d089e4 bb91c149f92607d0ad6c8b0ee20827a5551eb16d 62241992e00994ad1bd3013e0acb84f7f7aa642f
+          git -C src cat-file -e 0ad1f3d24c201765f14a0946cff9b4547b2c0daf^{commit}
+      - name: Build each DeepSeek executable
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: |
+          cmake --version
+          source_dir=src/engine/src/dsv41
+          options=(-G Ninja -DCMAKE_BUILD_TYPE=Release)
+          targets=(strata-dsv41)
+          case "$BACKEND" in
+            Metal)
+              source_dir=src/engine/metal
+              options+=(-DMETAL_CPP_DIR="$PWD/metal-cpp")
+              targets=(strata_ds4)
+              xcrun clang++ --version ;;
+            SYCL)
+              . /opt/intel/oneapi/setvars.sh --force >/dev/null
+              source_dir+=/sycl
+              options+=(-DCMAKE_CXX_COMPILER=icpx -DSTRATA_SYCL_AOT=spir64)
+              icpx --version ;;
+            HIP)
+              options+=(-DSTRATA_ENABLE_HIP=ON -DCMAKE_HIP_ARCHITECTURES=gfx1100
+                        -DCMAKE_HIP_COMPILER=/opt/rocm/llvm/bin/clang++
+                        -DCMAKE_HIP_COMPILER_ROCM_ROOT=/opt/rocm -DCMAKE_PREFIX_PATH=/opt/rocm)
+              targets+=(ds4_q10_hip_test)
+              /opt/rocm/llvm/bin/clang++ --version ;;
+          esac
+          set -euo pipefail
+          failed=0
+          # Reuse objects only within the job. Ninja tracks changes in source and compile flags.
+          while read -r name commit; do
+            echo "::group::$name $commit"
+            git -C src checkout -q --detach "$commit"
+            test "$(git -C src rev-parse HEAD)" = "$commit"
+            test -z "$(git -C src status --porcelain)"
+            if cmake -S "$source_dir" -B build "${options[@]}" -DSTRATA_BUILD_ID="${commit:0:9}" &&
+               cmake --build build --target "${targets[@]}" -j 3; then
+              result=PASS
+            else
+              result=FAIL
+              failed=1
+            fi
+            echo "::endgroup::"
+            echo "LINK $BACKEND $name $commit $result" | tee -a "$GITHUB_STEP_SUMMARY"
+          done <<'REVISIONS'
+          release 0ad1f3d24c201765f14a0946cff9b4547b2c0daf
+          mixed de7874126d45f0c20f2037f82fff18598cc3f337
+          packed 95218fe3d76d367be0ad5edf538e6947999fc4e3
+          split 88e3e9519272194f9ee7b190fa9b93dc18d089e4
+          flow bb91c149f92607d0ad6c8b0ee20827a5551eb16d
+          parity 62241992e00994ad1bd3013e0acb84f7f7aa642f
+          REVISIONS
+          exit "$failed"
